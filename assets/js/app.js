@@ -211,7 +211,8 @@
         window.scrollTo(0, y);
         return;
       }
-      if (!this.enabled) {
+      // film mode keeps the eased tween: it runs on the ticker, so it stays frame-exact
+      if (!this.enabled && !FILM) {
         window.scrollTo({ top: y, behavior: reduceMotion ? 'auto' : 'smooth' });
         return;
       }

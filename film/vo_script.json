@@ -1,0 +1,16 @@
+{
+  "voice": "af_heart",
+  "speed": 0.9,
+  "lines": [
+    { "id": "vo01", "text": "Every heartbeat... tells a story." },
+    { "id": "vo02", "text": "This is Fit Pulse. A fitness experience, designed to move with you." },
+    { "id": "vo03", "text": "Fuel your fitness journey, with a dynamic app built for a healthier lifestyle." },
+    { "id": "vo04", "text": "Meet the Pulse Island. A navigation that breathes. It listens to your scroll, and beats faster, the harder you move." },
+    { "id": "vo05", "text": "Your health, at a glance. Weekly stats, active tasks, streaks and goals. All in one place." },
+    { "id": "vo06", "text": "Track every run in real time. Duration, distance and progress, powered by smart tracking." },
+    { "id": "vo07", "text": "Three screens. One rhythm." },
+    { "id": "vo08", "text": "Boxing. Running. Strength. Recovery. Whatever your fight, Fit Pulse keeps the pace." },
+    { "id": "vo09", "text": "Sign in... for fitness success." },
+    { "id": "vo10", "text": "Fit Pulse. Feel the pulse." }
+  ]
+}
