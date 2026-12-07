@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>FitPulse — Sign in for Fitness Success</title>
+  <meta name="description" content="FitPulse — fuel your fitness journey with a dynamic app designed for a healthier lifestyle. Track runs, streaks, heart rate and goals in real time.">
+  <meta name="theme-color" content="#070d1f">
+  <meta property="og:title" content="FitPulse — Sign in for Fitness Success">
+  <meta property="og:description" content="Fuel your fitness journey with our dynamic app designed for a healthier lifestyle.">
+  <meta property="og:image" content="assets/img/athlete-back.webp">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23070d1f'/%3E%3Cpath d='M5 17h5l2.5-6 4 12 3-8 1.5 2H27' fill='none' stroke='%236f97ff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="preload" href="assets/fonts/outfit-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/img/athlete-hero.webp" as="image" type="image/webp">
+  <link rel="stylesheet" href="assets/css/style.css">
+  <script>document.documentElement.classList.add('js');</script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <!-- ============ ICON SPRITE ============ -->
+  <svg class="sprite" aria-hidden="true" focusable="false">
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M3.5 10.5 12 3.8l8.5 6.7V20a1 1 0 0 1-1 1h-4.8v-6.2H9.3V21H4.5a1 1 0 0 1-1-1z"/></symbol>
+    <symbol id="i-steps" viewBox="0 0 24 24"><path d="M8.2 3.5c1.7 0 2.6 1.9 2.6 4.3S9.9 12 8.4 12 5.8 10.6 5.8 8.2 6.6 3.5 8.2 3.5z"/><path d="M6.2 14.2h4.2v1.6a2.1 2.1 0 0 1-4.2 0z"/><path d="M15.8 7.5c1.6 0 2.4 1.9 2.4 4.2s-.9 4.1-2.4 4.1-2.6-1.4-2.6-3.8.9-4.5 2.6-4.5z"/><path d="M13.6 18h4.2v1.4a2.1 2.1 0 0 1-4.2 0z"/></symbol>
+    <symbol id="i-timer" viewBox="0 0 24 24"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4.2l2.6 1.6M9.5 2.8h5M12 2.8V6M18.6 6.4 20 5"/></symbol>
+    <symbol id="i-flame" viewBox="0 0 24 24"><path d="M12 21c-3.9 0-6.5-2.6-6.5-6.1 0-2.9 1.9-4.7 3.4-6.5.9 1.6 1.9 2.4 2.9 2.6-.4-3 .7-5.9 3.1-8 .4 2.9 2.2 4.6 3.6 6.6 1 1.4 1.5 3 1.5 4.9C20 18.3 16.4 21 12 21z"/><path d="M12 21c-1.7 0-2.9-1.2-2.9-2.8 0-1.7 1.4-2.8 2.6-4 .5 1.1 1.4 1.8 2.3 2 .6.6.9 1.3.9 2.1 0 1.5-1.3 2.7-2.9 2.7z"/></symbol>
+    <symbol id="i-medal" viewBox="0 0 24 24"><circle cx="12" cy="9" r="5.5"/><path d="m9.2 13.8-1.7 7 4.5-2.4 4.5 2.4-1.7-7"/><path d="m12 6.6.8 1.6 1.7.3-1.2 1.2.3 1.7-1.6-.8-1.6.8.3-1.7-1.2-1.2 1.7-.3z"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M3 12h17M14 6l6 6-6 6"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="M20 12H4M10 6l-6 6 6 6"/></symbol>
+    <symbol id="i-expand" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
+    <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20.5s-7.5-4.6-7.5-10.4A4.3 4.3 0 0 1 12 7.4a4.3 4.3 0 0 1 7.5 2.7c0 5.8-7.5 10.4-7.5 10.4z"/></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-6-5.6-6-10.5a6 6 0 0 1 12 0C18 15.4 12 21 12 21z"/><circle cx="12" cy="10.5" r="2.2"/></symbol>
+    <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2.5 4.5 13.5H12l-1 8 8.5-11H12z"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></symbol>
+    <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r=".8"/></symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24"><path d="M5 19v-7M10 19V5M15 19v-9M20 19v-4M3 21h18"/></symbol>
+    <symbol id="i-glove" viewBox="0 0 24 24"><path d="M7 11V7.5A4.5 4.5 0 0 1 11.5 3H14a5 5 0 0 1 5 5v4.5a5.5 5.5 0 0 1-5.5 5.5H9a2 2 0 0 1-2-2z"/><path d="M7 11H5.5a2 2 0 0 0 0 4H7M9 21h6M11 8.5h4"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-phone" viewBox="0 0 24 24"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 18.5h3"/></symbol>
+    <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 20V4M6 10l6-6 6 6"/></symbol>
+    <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6"/></symbol>
+  </svg>
+
+  <!-- ============ CURSOR ============ -->
+  <div class="cursor" aria-hidden="true">
+    <div class="cursor__ring"><span class="cursor__label"></span></div>
+    <div class="cursor__dot"></div>
+  </div>
+
+  <!-- ============ PRELOADER ============ -->
+  <div class="loader" id="loader" aria-hidden="true">
+    <div class="loader__inner">
+      <div class="loader__brand">FitPulse</div>
+      <svg class="loader__ecg" viewBox="0 0 600 120" preserveAspectRatio="none">
+        <path class="loader__ecg-base" d="M0 60H600"/>
+        <path class="loader__ecg-line" d="M0 60H180l14-10 12 10h18l10 16 18-70 16 92 12-38h22l16-12 18 12H600" pathLength="1"/>
+      </svg>
+      <div class="loader__meta">
+        <span class="loader__label">Calibrating your pulse</span>
+        <span class="loader__count"><b>000</b><small>%</small></span>
+      </div>
+    </div>
+    <div class="loader__rings"><i></i><i></i><i></i></div>
+  </div>
+
+  <!-- ============ PULSE ISLAND NAVBAR ============ -->
+  <header class="island" id="island" data-state="full">
+    <div class="island__shell" data-hover>
+      <span class="island__bg" aria-hidden="true"></span>
+      <svg class="island__ecg" aria-hidden="true" preserveAspectRatio="none">
+        <defs>
+          <linearGradient id="ecgGrad" x1="0" x2="1" y1="0" y2="0">
+            <stop offset="0" stop-color="#6f97ff" stop-opacity="0"/>
+            <stop class="ecg-s1" offset="0.3" stop-color="#6f97ff" stop-opacity=".35"/>
+            <stop class="ecg-s2" offset="0.5" stop-color="#cfe0ff" stop-opacity="1"/>
+            <stop class="ecg-s3" offset="0.7" stop-color="#6f97ff" stop-opacity=".35"/>
+            <stop offset="1" stop-color="#6f97ff" stop-opacity="0"/>
+          </linearGradient>
+        </defs>
+        <path class="island__ecg-glow"/>
+        <path class="island__ecg-line"/>
+      </svg>
+
+      <!-- full layer -->
+      <div class="island__layer island__full">
+        <a class="brand" href="#home" data-hover data-cursor="Home" aria-label="FitPulse home">
+          <span class="brand__mark" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M5 17h5l2.5-6 4 12 3-8 1.5 2H27"/></svg></span>
+          <span class="brand__word">FitPulse</span>
+        </a>
+        <nav class="island__nav" aria-label="Primary">
+          <span class="island__blob" aria-hidden="true"></span>
+          <ul>
+            <li><a href="#home" data-nav="home" data-hover>Home</a></li>
+            <li><a href="#health" data-nav="health" data-hover>My Health</a></li>
+            <li><a href="#tracker" data-nav="tracker" data-hover>Tracker</a></li>
+            <li><a href="#app" data-nav="app" data-hover>App</a></li>
+            <li><a href="#programs" data-nav="programs" data-hover>Programs</a></li>
+            <li><a href="#features" data-nav="features" data-hover>Features</a></li>
+          </ul>
+        </nav>
+        <div class="island__live" aria-hidden="true">
+          <svg class="island__heart"><use href="#i-heart"/></svg>
+          <b class="island__bpm">72</b><small>BPM</small>
+        </div>
+        <a class="island__cta" href="#join" data-hover data-magnetic data-cursor="Join">
+          <span>Sign up</span>
+          <span class="island__cta-dot" aria-hidden="true"><svg><use href="#i-arrow"/></svg></span>
+        </a>
+      </div>
+
+      <!-- compact layer -->
+      <div class="island__layer island__compact" aria-hidden="true">
+        <span class="brand__mark"><svg viewBox="0 0 32 32"><path d="M5 17h5l2.5-6 4 12 3-8 1.5 2H27"/></svg></span>
+        <span class="island__section"><span class="island__section-text">Home</span></span>
+        <svg class="island__mini" viewBox="0 0 64 20" preserveAspectRatio="none"><path/></svg>
+        <span class="island__mini-bpm"><b class="island__bpm">72</b></span>
+        <svg class="island__ring" viewBox="0 0 36 36"><circle cx="18" cy="18" r="15" pathLength="100"/><circle class="island__ring-bar" cx="18" cy="18" r="15" pathLength="100"/></svg>
+      </div>
+    </div>
+
+    <button class="island__burger" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="menu" data-hover data-magnetic data-cursor="Menu">
+      <span></span><span></span>
+    </button>
+  </header>
+
+  <!-- ============ FULLSCREEN MENU ============ -->
+  <div class="menu" id="menu" role="dialog" aria-modal="true" aria-label="Site menu" hidden>
+    <div class="menu__bg" aria-hidden="true"></div>
+    <div class="menu__grid">
+      <nav class="menu__nav" aria-label="Menu">
+        <ol>
+          <li><a href="#home" data-preview="0" data-hover><span class="menu__num">01</span><span class="menu__txt">Home</span></a></li>
+          <li><a href="#health" data-preview="1" data-hover><span class="menu__num">02</span><span class="menu__txt">My Health</span></a></li>
+          <li><a href="#tracker" data-preview="2" data-hover><span class="menu__num">03</span><span class="menu__txt">Tracker</span></a></li>
+          <li><a href="#app" data-preview="3" data-hover><span class="menu__num">04</span><span class="menu__txt">The App</span></a></li>
+          <li><a href="#programs" data-preview="4" data-hover><span class="menu__num">05</span><span class="menu__txt">Programs</span></a></li>
+          <li><a href="#features" data-preview="5" data-hover><span class="menu__num">06</span><span class="menu__txt">Features</span></a></li>
+          <li><a href="#join" data-preview="6" data-hover><span class="menu__num">07</span><span class="menu__txt">Join</span></a></li>
+        </ol>
+      </nav>
+      <div class="menu__preview" aria-hidden="true">
+        <img src="assets/img/athlete-back.webp" alt="" loading="lazy" decoding="async">
+        <img src="assets/img/athlete-focus.webp" alt="" loading="lazy" decoding="async">
+        <img src="assets/img/runners.webp" alt="" loading="lazy" decoding="async">
+        <img src="assets/img/boxer-neon.webp" alt="" loading="lazy" decoding="async">
+        <img src="assets/img/punch.webp" alt="" loading="lazy" decoding="async">
+        <img src="assets/img/gloves.webp" alt="" loading="lazy" decoding="async">
+        <img src="assets/img/arena.webp" alt="" loading="lazy" decoding="async">
+        <div class="menu__preview-ecg"><svg viewBox="0 0 300 60" preserveAspectRatio="none"><path d="M0 30h90l8-6 7 6h10l6 10 10-36 10 50 7-22h14l9-7 10 7h119" pathLength="1"/></svg></div>
+      </div>
+      <div class="menu__foot">
+        <span>Fuel your fitness journey.</span>
+        <a href="#join" class="menu__join" data-hover>Get the app <svg><use href="#i-arrow"/></svg></a>
+      </div>
+    </div>
+    <button class="menu__close" type="button" aria-label="Close menu" data-hover data-cursor="Close"><svg><use href="#i-close"/></svg></button>
+  </div>
+
+  <main id="main">
+    <!-- ============ HERO ============ -->
+    <section class="hero" id="home" data-section="Home">
+      <div class="hero__bg" aria-hidden="true">
+        <div class="hero__glow"></div>
+        <div class="hero__beam hero__beam--1"></div>
+        <div class="hero__beam hero__beam--2"></div>
+        <canvas class="hero__canvas"></canvas>
+        <div class="hero__rings"><i></i><i></i><i></i></div>
+      </div>
+
+      <div class="hero__word" aria-hidden="true"><span>F</span><span>I</span><span>T</span><span>P</span><span>U</span><span>L</span><span>S</span><span>E</span></div>
+
+      <div class="hero__athlete" aria-hidden="true">
+        <div class="hero__athlete-inner">
+          <img class="hero__ghost hero__ghost--3" src="assets/img/athlete-hero-ghost.webp" alt="" width="700" height="1156" decoding="async">
+          <img class="hero__ghost hero__ghost--2" src="assets/img/athlete-hero-ghost.webp" alt="" width="700" height="1156" decoding="async">
+          <img class="hero__ghost hero__ghost--1" src="assets/img/athlete-hero-ghost.webp" alt="" width="700" height="1156" decoding="async">
+          <img class="hero__img" src="assets/img/athlete-hero.webp" alt="" width="1163" height="1920" fetchpriority="high" decoding="async">
+        </div>
+      </div>
+
+      <div class="hero__content container">
+        <div class="hero__copy">
+          <p class="eyebrow hero__eyebrow" data-intro><span class="live-dot"></span> Live · Smart fitness companion</p>
+          <h1 class="hero__title" data-split>
+            <span class="line">Sign in for</span>
+            <span class="line"><em>Fitness</em> Success</span>
+          </h1>
+          <p class="hero__lead" data-intro>Fuel your fitness journey with our dynamic app designed for a healthier lifestyle.</p>
+          <div class="hero__actions" data-intro>
+            <button class="btn-signup" type="button" data-auth="signup" data-hover data-magnetic data-cursor="Join">
+              <span class="btn-signup__label">Sign up</span>
+              <span class="btn-signup__arrow" aria-hidden="true"><svg><use href="#i-arrow"/></svg></span>
+            </button>
+            <button class="btn-ghost" type="button" data-auth="login" data-hover data-magnetic>or Log in</button>
+          </div>
+        </div>
+
+        <div class="hero__chips" aria-hidden="true">
+          <div class="chip chip--hr glass" data-depth="0.6">
+            <span class="chip__icon"><svg><use href="#i-heart"/></svg></span>
+            <span class="chip__body"><small>Heart rate</small><b><span class="js-hero-bpm">128</span> <em>BPM</em></b></span>
+            <svg class="chip__ecg" viewBox="0 0 90 28" preserveAspectRatio="none"><path/></svg>
+          </div>
+          <div class="chip chip--progress glass" data-depth="1">
+            <svg class="ring" viewBox="0 0 40 40"><circle class="ring__track" cx="20" cy="20" r="16" pathLength="100"/><circle class="ring__bar" cx="20" cy="20" r="16" pathLength="100" style="--p:50"/></svg>
+            <span class="chip__body"><small>Progress</small><b>50%</b></span>
+          </div>
+          <div class="chip chip--steps glass" data-depth="0.8">
+            <span class="chip__icon chip__icon--lime"><svg><use href="#i-steps"/></svg></span>
+            <span class="chip__body"><small>Steps goal</small><b>5000<em>/7000</em></b></span>
+          </div>
+        </div>
+      </div>
+
+      <a class="hero__scroll" href="#health" data-hover data-cursor="Scroll">
+        <span class="hero__scroll-line"><i></i></span>
+        <span>Scroll to feel the pulse</span>
+      </a>
+    </section>
+
+    <!-- ============ MARQUEE ============ -->
+    <div class="marquee" aria-hidden="true">
+      <div class="marquee__track">
+        <span>Boxing</span><i>✦</i><span class="o">Running</span><i>✦</i><span>Strength</span><i>✦</i><span class="o">HIIT</span><i>✦</i><span>Recovery</span><i>✦</i><span class="o">Mobility</span><i>✦</i>
+      </div>
+    </div>
+
+    <!-- ============ MY HEALTH ============ -->
+    <section class="section health" id="health" data-section="My Health">
+      <div class="container">
+        <header class="section__head">
+          <p class="eyebrow" data-reveal><span class="eyebrow__num">01</span><span class="eyebrow__line"></span>My Health</p>
+          <h2 class="section__title" data-split>Your health, <em>at a glance.</em></h2>
+          <p class="section__lead" data-reveal>Weekly stats, active tasks, streaks and goals, organised in one glass dashboard that moves with you.</p>
+        </header>
+
+        <div class="health__panel app-panel" data-panel>
+          <img class="app-panel__photo" src="assets/img/athlete-back.webp" alt="Athlete in a sports bra seen from behind in a dark gym" loading="lazy" decoding="async" width="2000" height="1328">
+          <div class="app-panel__shade" aria-hidden="true"></div>
+
+          <div class="health__greet" data-reveal>
+            <p class="greet"><span>Hi Dany,</span><span class="greet__light">Welcome!</span></p>
+            <p class="health__date"><span class="live-dot"></span> Today · 6 day streak</p>
+          </div>
+          <button class="icon-btn health__home glass" type="button" aria-label="Home" data-hover data-magnetic><svg><use href="#i-home"/></svg></button>
+
+          <div class="health__cards ui" data-stagger>
+            <h3 class="ui__title">My Health</h3>
+
+            <div class="ws glass" data-reveal data-tilt>
+              <div class="ws__main">
+                <p class="ws__title">Weekly Stats</p>
+                <div class="ws__icons" role="group" aria-label="Weekly stats filters">
+                  <button class="icon-circle is-active" type="button" aria-pressed="true" aria-label="Steps" data-hover><svg><use href="#i-steps"/></svg></button>
+                  <button class="icon-circle" type="button" aria-pressed="false" aria-label="Time" data-hover><svg><use href="#i-timer"/></svg></button>
+                  <button class="icon-circle" type="button" aria-pressed="false" aria-label="Calories" data-hover><svg><use href="#i-flame"/></svg></button>
+                  <button class="icon-circle" type="button" aria-pressed="false" aria-label="Achievements" data-hover><svg><use href="#i-medal"/></svg></button>
+                </div>
+              </div>
+              <button class="ws__add" type="button" data-add-task data-hover>
+                <span class="icon-circle icon-circle--lg"><svg><use href="#i-plus"/></svg></span>
+                <span>Add New Task</span>
+              </button>
+            </div>
+            <p class="ws__readout" aria-live="polite"><span class="ws__readout-label">Steps this week</span><b class="ws__readout-value">38,420</b></p>
+
+            <h3 class="ui__title">Active Task</h3>
+            <div class="task glass" data-reveal data-tilt>
+              <div class="task__info">
+                <p class="task__name">Running</p>
+                <div class="task__meta"><small>3.8 km</small><span>Outdoor<br>Walk</span></div>
+              </div>
+              <div class="task__mid">
+                <div class="streak glass-soft"><small>Streak</small><svg class="streak__arrow"><use href="#i-up"/></svg><b>60%</b></div>
+                <span class="icon-circle icon-circle--dot"><svg><use href="#i-flame"/></svg></span>
+              </div>
+              <div class="task__right">
+                <div class="task__ring">
+                  <svg class="ring ring--lg" viewBox="0 0 40 40"><circle class="ring__track" cx="20" cy="20" r="16" pathLength="100"/><circle class="ring__bar" cx="20" cy="20" r="16" pathLength="100" style="--p:60"/></svg>
+                  <span><small>Progress</small>60%</span>
+                </div>
+                <div class="steps-goal glass-soft"><small>Steps Goal</small><b>5000/7000</b></div>
+              </div>
+            </div>
+
+            <div class="ui__row"><h3 class="ui__title">Previous Tasks</h3><button class="ui__link" type="button" data-view-all data-hover>View All</button></div>
+            <div class="prev glass" data-reveal data-tilt>
+              <span class="prev__ring"><svg class="ring" viewBox="0 0 40 40"><circle class="ring__track" cx="20" cy="20" r="16" pathLength="100"/><circle class="ring__bar" cx="20" cy="20" r="16" pathLength="100" style="--p:70"/></svg><small>70%</small></span>
+              <span class="prev__txt"><b class="js-task-count">12 tasks completed</b><small class="js-task-ratio">12/20</small></span>
+            </div>
+            <ul class="prev__list" hidden>
+              <li><span class="live-dot"></span> Morning run · 5.2 km</li>
+              <li><span class="live-dot"></span> Boxing rounds · 6 × 3 min</li>
+              <li><span class="live-dot"></span> Core circuit · 18 min</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ TRACKER (pinned) ============ -->
+    <section class="tracker" id="tracker" data-section="Tracker">
+      <div class="tracker__sticky">
+        <div class="container tracker__grid">
+          <div class="tracker__copy">
+            <p class="eyebrow" data-reveal><span class="eyebrow__num">02</span><span class="eyebrow__line"></span>Smart Tracker</p>
+            <h2 class="section__title" data-split>Track every run <em>in real time.</em></h2>
+            <p class="section__lead" data-reveal>Duration, distance and progress update live as you move. Auto mode recognises the activity, so you just run.</p>
+            <dl class="tracker__stats" data-reveal>
+              <div><dt>Duration</dt><dd><span class="js-t-duration">00:00</span> <small>mins</small></dd></div>
+              <div><dt>Distance</dt><dd><span class="js-t-distance">0.0</span> <small>km</small></dd></div>
+              <div><dt>Pace</dt><dd><span class="js-t-pace">0'00"</span> <small>/km</small></dd></div>
+            </dl>
+          </div>
+
+          <div class="tracker__panel app-panel">
+            <img class="app-panel__photo" src="assets/img/athlete-focus.webp" alt="Focused athlete training in a dark gym" loading="lazy" decoding="async" width="1400" height="2100">
+            <div class="app-panel__shade app-panel__shade--bottom" aria-hidden="true"></div>
+            <div class="tracker__top">
+              <button class="icon-btn glass" type="button" aria-label="Back" data-hover><svg><use href="#i-back"/></svg></button>
+              <button class="icon-btn glass" type="button" aria-label="Home" data-hover><svg><use href="#i-home"/></svg></button>
+            </div>
+            <div class="ui tracker__ui">
+              <p class="ui__today">Today</p>
+              <div class="run glass">
+                <p class="run__title">Running</p>
+                <div class="run__icons" aria-hidden="true">
+                  <span class="icon-circle"><svg><use href="#i-steps"/></svg></span>
+                  <span class="icon-circle"><svg><use href="#i-timer"/></svg></span>
+                  <span class="icon-circle"><svg><use href="#i-flame"/></svg></span>
+                  <span class="icon-circle"><svg><use href="#i-medal"/></svg></span>
+                </div>
+                <div class="run__record">
+                  <div><p>Track Record</p><span class="auto-chip"><i></i>Auto mode</span></div>
+                  <button class="icon-circle" type="button" aria-label="Expand" data-hover><svg><use href="#i-expand"/></svg></button>
+                </div>
+                <div class="gauge" data-gauge>
+                  <svg class="gauge__svg" viewBox="0 0 240 140" aria-hidden="true"><g class="gauge__ticks"></g><circle class="gauge__dot" r="3.4"/></svg>
+                  <div class="gauge__label"><b><span class="js-gauge-val">0</span>%</b><small>Progress</small></div>
+                </div>
+                <div class="run__rows">
+                  <div class="run__row"><span class="icon-circle"><svg><use href="#i-timer"/></svg></span><span>Duration</span><b><span class="js-r-duration">00:00</span><small>mins</small></b></div>
+                  <div class="run__row"><span class="icon-circle icon-circle--dot"><svg><use href="#i-steps"/></svg></span><span>Distance</span><b><span class="js-r-distance">0.0</span><small>Km</small></b></div>
+                </div>
+              </div>
+              <div class="smart glass">
+                <button class="toggle is-on" type="button" role="switch" aria-checked="true" aria-label="Smart tracking" data-hover data-toggle-smart><span class="toggle__knob"></span><span class="toggle__txt">On</span></button>
+                <span>Smart Tracking</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ APP SHOWCASE (pinned) ============ -->
+    <section class="showcase" id="app" data-section="The App">
+      <div class="showcase__sticky">
+        <div class="showcase__head container">
+          <p class="eyebrow" data-reveal><span class="eyebrow__num">03</span><span class="eyebrow__line"></span>The App</p>
+          <h2 class="section__title" data-split>Three screens. <em>One rhythm.</em></h2>
+        </div>
+
+        <div class="phones" data-phones>
+          <!-- Phone 1 : Welcome / My Health -->
+          <article class="phone phone--1" aria-label="Welcome screen">
+            <p class="phone__cap" aria-hidden="true">Welcome &amp; Health</p>
+            <div class="phone__screen">
+              <img class="phone__bg" src="assets/img/athlete-focus.webp" alt="" loading="lazy" decoding="async">
+              <div class="phone__shade"></div>
+              <div class="phone__notch"></div>
+              <div class="ui ui--phone">
+                <div class="p1__top">
+                  <p class="greet greet--sm"><span>Hi Dany,</span><span class="greet__light">Welcome!</span></p>
+                  <span class="icon-btn icon-btn--sm glass"><svg><use href="#i-home"/></svg></span>
+                </div>
+                <div class="p1__bottom">
+                  <p class="ui__title">My Health</p>
+                  <div class="ws glass">
+                    <div class="ws__main">
+                      <p class="ws__title">Weekly Stats</p>
+                      <div class="ws__icons"><span class="icon-circle"><svg><use href="#i-steps"/></svg></span><span class="icon-circle"><svg><use href="#i-timer"/></svg></span><span class="icon-circle"><svg><use href="#i-flame"/></svg></span><span class="icon-circle"><svg><use href="#i-medal"/></svg></span></div>
+                    </div>
+                    <span class="ws__add"><span class="icon-circle icon-circle--lg"><svg><use href="#i-plus"/></svg></span><span>Add New Task</span></span>
+                  </div>
+                  <p class="ui__title">Active Task</p>
+                  <div class="task glass">
+                    <div class="task__info"><p class="task__name">Running</p><div class="task__meta"><small>3.8 km</small><span>Outdoor<br>Walk</span></div></div>
+                    <div class="task__mid"><div class="streak glass-soft"><small>Streak</small><svg class="streak__arrow"><use href="#i-up"/></svg><b>60%</b></div><span class="icon-circle icon-circle--dot"><svg><use href="#i-flame"/></svg></span></div>
+                    <div class="task__right"><div class="task__ring"><svg class="ring ring--lg" viewBox="0 0 40 40"><circle class="ring__track" cx="20" cy="20" r="16" pathLength="100"/><circle class="ring__bar" cx="20" cy="20" r="16" pathLength="100" style="--p:60"/></svg><span><small>Progress</small>60%</span></div><div class="steps-goal glass-soft"><small>Steps Goal</small><b>5000/7000</b></div></div>
+                  </div>
+                  <div class="ui__row"><p class="ui__title">Previous Tasks</p><span class="ui__link">View All</span></div>
+                  <div class="prev glass"><span class="prev__ring"><svg class="ring" viewBox="0 0 40 40"><circle class="ring__track" cx="20" cy="20" r="16" pathLength="100"/><circle class="ring__bar" cx="20" cy="20" r="16" pathLength="100" style="--p:70"/></svg><small>70%</small></span><span class="prev__txt"><b>12 tasks completed</b><small>12/20</small></span></div>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <!-- Phone 2 : Sign in -->
+          <article class="phone phone--2" aria-label="Sign in screen">
+            <p class="phone__cap" aria-hidden="true">Sign in</p>
+            <div class="phone__screen phone__screen--signin">
+              <div class="p2__glow"></div>
+              <img class="p2__ghost p2__ghost--2" src="assets/img/athlete-hero-ghost.webp" alt="" loading="lazy" decoding="async">
+              <img class="p2__ghost p2__ghost--1" src="assets/img/athlete-hero-ghost.webp" alt="" loading="lazy" decoding="async">
+              <img class="p2__athlete" src="assets/img/athlete-hero.webp" alt="" loading="lazy" decoding="async">
+              <div class="phone__notch"></div>
+              <p class="p2__logo">FitPulse</p>
+              <div class="signin glass">
+                <span class="signin__handle"></span>
+                <p class="signin__title">Sign in for<br>Fitness Success</p>
+                <p class="signin__text">Fuel your fitness journey with our dynamic app designed for a healthier lifestyle</p>
+                <div class="signin__actions">
+                  <span class="btn-signup btn-signup--sm"><span class="btn-signup__label">Sign up</span><span class="btn-signup__arrow"><svg><use href="#i-arrow"/></svg></span></span>
+                  <span class="btn-ghost btn-ghost--sm">or Log in</span>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <!-- Phone 3 : Running tracker -->
+          <article class="phone phone--3" aria-label="Running tracker screen">
+            <p class="phone__cap" aria-hidden="true">Running tracker</p>
+            <div class="phone__screen">
+              <img class="phone__bg phone__bg--top" src="assets/img/athlete-back.webp" alt="" loading="lazy" decoding="async">
+              <div class="phone__shade phone__shade--soft"></div>
+              <div class="phone__notch"></div>
+              <div class="ui ui--phone">
+                <div class="p3__top"><span class="icon-btn icon-btn--sm glass"><svg><use href="#i-back"/></svg></span><span class="icon-btn icon-btn--sm glass"><svg><use href="#i-home"/></svg></span></div>
+                <div class="p3__bottom">
+                  <p class="ui__today">Today</p>
+                  <div class="run glass">
+                    <p class="run__title">Running</p>
+                    <div class="run__icons"><span class="icon-circle"><svg><use href="#i-steps"/></svg></span><span class="icon-circle"><svg><use href="#i-timer"/></svg></span><span class="icon-circle"><svg><use href="#i-flame"/></svg></span><span class="icon-circle"><svg><use href="#i-medal"/></svg></span></div>
+                    <div class="run__record"><div><p>Track Record</p><span class="auto-chip"><i></i>Auto mode</span></div><span class="icon-circle"><svg><use href="#i-expand"/></svg></span></div>
+                    <div class="gauge" data-gauge data-static="0.5">
+                      <svg class="gauge__svg" viewBox="0 0 240 140"><g class="gauge__ticks"></g><circle class="gauge__dot" r="3.4"/></svg>
+                      <div class="gauge__label"><b>50%</b><small>Progress</small></div>
+                    </div>
+                    <div class="run__rows">
+                      <div class="run__row"><span class="icon-circle"><svg><use href="#i-timer"/></svg></span><span>Duration</span><b>45:56<small>mins</small></b></div>
+                      <div class="run__row"><span class="icon-circle icon-circle--dot"><svg><use href="#i-steps"/></svg></span><span>Distance</span><b>4.2<small>Km</small></b></div>
+                    </div>
+                  </div>
+                  <div class="smart glass"><span class="toggle is-on"><span class="toggle__knob"></span><span class="toggle__txt">On</span></span><span>Smart Tracking</span></div>
+                </div>
+              </div>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ PROGRAMS (horizontal) ============ -->
+    <section class="programs" id="programs" data-section="Programs">
+      <div class="programs__sticky">
+        <div class="programs__track">
+          <div class="programs__intro">
+            <p class="eyebrow" data-reveal><span class="eyebrow__num">04</span><span class="eyebrow__line"></span>Programs</p>
+            <h2 class="section__title" data-split>Pick your <em>fight.</em></h2>
+            <p class="section__lead" data-reveal>Guided programs built by coaches, tuned to your pulse. Scroll to explore.</p>
+            <div class="programs__progress" aria-hidden="true"><i></i></div>
+          </div>
+
+          <article class="program" data-hover data-cursor="Explore">
+            <div class="program__media"><img src="assets/img/punch.webp" alt="Boxer throwing a punch under arena lights" loading="lazy" decoding="async"></div>
+            <div class="program__body">
+              <span class="program__tag">Boxing</span>
+              <h3>Boxing Power</h3>
+              <ul class="program__meta"><li><svg><use href="#i-timer"/></svg>30 min</li><li><svg><use href="#i-flame"/></svg>420 kcal</li><li><svg><use href="#i-bolt"/></svg>Advanced</li></ul>
+              <button class="program__start" type="button" data-auth="signup" data-program="Boxing Power" data-hover>Start <span class="btn-signup__arrow" aria-hidden="true"><svg><use href="#i-arrow"/></svg></span></button>
+            </div>
+            <span class="program__num">01</span>
+          </article>
+          <article class="program" data-hover data-cursor="Explore">
+            <div class="program__media"><img src="assets/img/runners.webp" alt="Three runners silhouetted against a blue sky" loading="lazy" decoding="async"></div>
+            <div class="program__body">
+              <span class="program__tag">Running</span>
+              <h3>Night Runner</h3>
+              <ul class="program__meta"><li><svg><use href="#i-timer"/></svg>45 min</li><li><svg><use href="#i-flame"/></svg>380 kcal</li><li><svg><use href="#i-bolt"/></svg>Intermediate</li></ul>
+              <button class="program__start" type="button" data-auth="signup" data-program="Night Runner" data-hover>Start <span class="btn-signup__arrow" aria-hidden="true"><svg><use href="#i-arrow"/></svg></span></button>
+            </div>
+            <span class="program__num">02</span>
+          </article>
+          <article class="program" data-hover data-cursor="Explore">
+            <div class="program__media"><img src="assets/img/dumbbell.webp" alt="Athlete doing a dumbbell row in the gym" loading="lazy" decoding="async"></div>
+            <div class="program__body">
+              <span class="program__tag">Strength</span>
+              <h3>Iron Strength</h3>
+              <ul class="program__meta"><li><svg><use href="#i-timer"/></svg>40 min</li><li><svg><use href="#i-flame"/></svg>350 kcal</li><li><svg><use href="#i-bolt"/></svg>All levels</li></ul>
+              <button class="program__start" type="button" data-auth="signup" data-program="Iron Strength" data-hover>Start <span class="btn-signup__arrow" aria-hidden="true"><svg><use href="#i-arrow"/></svg></span></button>
+            </div>
+            <span class="program__num">03</span>
+          </article>
+          <article class="program" data-hover data-cursor="Explore">
+            <div class="program__media"><img src="assets/img/arena.webp" alt="Boxing ring in a packed arena" loading="lazy" decoding="async"></div>
+            <div class="program__body">
+              <span class="program__tag">HIIT</span>
+              <h3>Fight Night</h3>
+              <ul class="program__meta"><li><svg><use href="#i-timer"/></svg>25 min</li><li><svg><use href="#i-flame"/></svg>510 kcal</li><li><svg><use href="#i-bolt"/></svg>Pro</li></ul>
+              <button class="program__start" type="button" data-auth="signup" data-program="Fight Night" data-hover>Start <span class="btn-signup__arrow" aria-hidden="true"><svg><use href="#i-arrow"/></svg></span></button>
+            </div>
+            <span class="program__num">04</span>
+          </article>
+          <article class="program" data-hover data-cursor="Explore">
+            <div class="program__media"><img src="assets/img/runner-dusk.webp" alt="Runner on a hilltop at dusk" loading="lazy" decoding="async"></div>
+            <div class="program__body">
+              <span class="program__tag">Recovery</span>
+              <h3>Dusk Recovery</h3>
+              <ul class="program__meta"><li><svg><use href="#i-timer"/></svg>20 min</li><li><svg><use href="#i-flame"/></svg>120 kcal</li><li><svg><use href="#i-bolt"/></svg>Beginner</li></ul>
+              <button class="program__start" type="button" data-auth="signup" data-program="Dusk Recovery" data-hover>Start <span class="btn-signup__arrow" aria-hidden="true"><svg><use href="#i-arrow"/></svg></span></button>
+            </div>
+            <span class="program__num">05</span>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ FEATURES ============ -->
+    <section class="section features" id="features" data-section="Features">
+      <div class="container">
+        <header class="section__head">
+          <p class="eyebrow" data-reveal><span class="eyebrow__num">05</span><span class="eyebrow__line"></span>Features</p>
+          <h2 class="section__title" data-split>Built for <em>every beat.</em></h2>
+        </header>
+
+        <div class="bento">
+          <article class="feat feat--wide glass" data-reveal data-tilt>
+            <div class="feat__visual feat__visual--ecg" aria-hidden="true"><svg viewBox="0 0 400 90" preserveAspectRatio="none"><path class="feat-ecg" d="M0 45h120l10-8 9 8h14l8 13 14-52 14 70 10-31h20l12-9 14 9h141" pathLength="1"/></svg><span class="feat__bpm"><b class="js-feat-bpm">128</b> BPM</span></div>
+            <span class="feat__icon"><svg><use href="#i-heart"/></svg></span>
+            <h3>Live heart zones</h3>
+            <p>Your pulse in real time, with five training zones that adapt to your resting heart rate.</p>
+          </article>
+          <article class="feat glass" data-reveal data-tilt>
+            <div class="feat__visual" aria-hidden="true"><svg class="ring ring--xl" viewBox="0 0 40 40"><circle class="ring__track" cx="20" cy="20" r="16" pathLength="100"/><circle class="ring__bar" cx="20" cy="20" r="16" pathLength="100" style="--p:72"/></svg><b class="feat__ringval">72%</b></div>
+            <span class="feat__icon"><svg><use href="#i-target"/></svg></span>
+            <h3>Goal engine</h3>
+            <p>Daily goals that grow with you, from 5,000 steps to your first marathon.</p>
+          </article>
+          <article class="feat glass" data-reveal data-tilt>
+            <div class="feat__visual feat__visual--flame" aria-hidden="true"><svg class="feat__flame"><use href="#i-flame"/></svg><b>6</b><small>day streak</small></div>
+            <span class="feat__icon"><svg><use href="#i-flame"/></svg></span>
+            <h3>Streaks that stick</h3>
+            <p>Small wins, every day. Streaks and rewards keep the momentum going.</p>
+          </article>
+          <article class="feat feat--photo" data-reveal data-tilt>
+            <img src="assets/img/gloves.webp" alt="Boxing gloves resting on the canvas" loading="lazy" decoding="async">
+            <div class="feat__photo-body">
+              <span class="feat__icon"><svg><use href="#i-glove"/></svg></span>
+              <h3>Coach mode</h3>
+              <p>Guided boxing rounds with voice cues and rest timers.</p>
+            </div>
+          </article>
+          <article class="feat glass" data-reveal data-tilt>
+            <div class="feat__visual feat__visual--bars" aria-hidden="true"><i style="--h:.45"></i><i style="--h:.7"></i><i style="--h:.52"></i><i style="--h:.9"></i><i style="--h:.62"></i><i style="--h:.8"></i><i style="--h:1"></i></div>
+            <span class="feat__icon"><svg><use href="#i-chart"/></svg></span>
+            <h3>Weekly insights</h3>
+            <p>See trends in steps, time and calories at a glance, every week.</p>
+          </article>
+          <article class="feat glass" data-reveal data-tilt>
+            <svg class="feat__sleep" viewBox="0 0 600 100" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="sleepGrad" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#8fb0ff" stop-opacity=".35"/><stop offset="1" stop-color="#8fb0ff" stop-opacity="0"/></linearGradient></defs><path class="feat__sleep-fill" d="M0 18H40V48H90V86H160V48H200V26H250V54H300V90H360V50H410V24H470V56H520V30H600V100H0Z"/><path class="feat__sleep-line" pathLength="1" d="M0 18H40V48H90V86H160V48H200V26H250V54H300V90H360V50H410V24H470V56H520V30H600"/></svg>
+            <div class="feat__visual feat__visual--moon" aria-hidden="true"><svg class="feat__moon"><use href="#i-moon"/></svg><span class="feat__zz">7h 42m</span></div>
+            <span class="feat__icon"><svg><use href="#i-moon"/></svg></span>
+            <h3>Recovery &amp; sleep</h3>
+            <p>Know when to push and when to rest, with recovery scores each morning.</p>
+          </article>
+        </div>
+
+        <div class="numbers">
+          <div class="numbers__item" data-reveal><b><span data-count="24">0</span>/7</b><span>Heart tracking</span></div>
+          <div class="numbers__item" data-reveal><b><span data-count="120">0</span>+</b><span>Guided programs</span></div>
+          <div class="numbers__item" data-reveal><b><span data-count="4">0</span></b><span>Smart modes</span></div>
+          <div class="numbers__item" data-reveal><b><span data-count="60">0</span>s</b><span>To your first session</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ MANIFESTO ============ -->
+    <section class="manifesto" aria-label="Manifesto">
+      <p class="manifesto__text" data-words>Strength isn't given. It's built, <em>one beat at a time.</em></p>
+    </section>
+
+    <!-- ============ CTA ============ -->
+    <section class="cta" id="join" data-section="Join">
+      <img class="cta__bg" src="assets/img/arena.webp" alt="" loading="lazy" decoding="async">
+      <div class="cta__shade" aria-hidden="true"></div>
+      <div class="container cta__grid">
+        <div class="cta__copy">
+          <p class="eyebrow" data-reveal><span class="eyebrow__num">06</span><span class="eyebrow__line"></span>Join FitPulse</p>
+          <h2 class="cta__title" data-split>Ready to feel <em>the pulse?</em></h2>
+          <p class="section__lead" data-reveal>Create your free account and start your first guided session in under a minute.</p>
+          <div class="hero__actions" data-reveal>
+            <button class="btn-signup" type="button" data-auth="signup" data-hover data-magnetic data-cursor="Join">
+              <span class="btn-signup__label">Sign up</span>
+              <span class="btn-signup__arrow" aria-hidden="true"><svg><use href="#i-arrow"/></svg></span>
+            </button>
+            <button class="btn-ghost" type="button" data-auth="login" data-hover data-magnetic>or Log in</button>
+          </div>
+          <div class="cta__stores" data-reveal>
+            <span class="store glass"><svg><use href="#i-phone"/></svg><span><small>Available on</small>iOS</span></span>
+            <span class="store glass"><svg><use href="#i-phone"/></svg><span><small>Available on</small>Android</span></span>
+          </div>
+        </div>
+        <div class="cta__athlete" aria-hidden="true">
+          <div class="cta__halo"></div>
+          <img src="assets/img/athlete-strength.webp" alt="" loading="lazy" decoding="async" width="1200" height="2113">
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ============ FOOTER ============ -->
+  <footer class="footer">
+    <div class="container">
+      <div class="footer__top">
+        <div>
+          <a class="brand brand--lg" href="#home" data-hover aria-label="FitPulse home">
+            <span class="brand__mark" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M5 17h5l2.5-6 4 12 3-8 1.5 2H27"/></svg></span>
+            <span class="brand__word">FitPulse</span>
+          </a>
+          <p class="footer__tag">Fuel your fitness journey.</p>
+        </div>
+        <nav class="footer__nav" aria-label="Footer">
+          <a href="#health" data-hover>My Health</a>
+          <a href="#tracker" data-hover>Tracker</a>
+          <a href="#app" data-hover>The App</a>
+          <a href="#programs" data-hover>Programs</a>
+          <a href="#features" data-hover>Features</a>
+          <a href="#join" data-hover>Join</a>
+        </nav>
+        <button class="footer__top-btn glass" type="button" data-to-top data-hover data-magnetic aria-label="Back to top"><svg><use href="#i-up"/></svg></button>
+      </div>
+      <div class="footer__word" aria-hidden="true"><span>F</span><span>i</span><span>t</span><span>P</span><span>u</span><span>l</span><span>s</span><span>e</span></div>
+      <div class="footer__bottom">
+        <span>© 2026 FitPulse. All rights reserved.</span>
+        <span>Photography via Unsplash</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ============ AUTH MODAL ============ -->
+  <div class="modal" id="auth" role="dialog" aria-modal="true" aria-labelledby="authTitle" hidden>
+    <div class="modal__backdrop" data-close></div>
+    <div class="modal__card glass">
+      <button class="modal__close" type="button" aria-label="Close" data-close data-hover><svg><use href="#i-close"/></svg></button>
+      <span class="signin__handle"></span>
+      <div class="modal__tabs" role="tablist" aria-label="Account">
+        <button type="button" role="tab" id="tab-signup" aria-selected="true" data-tab="signup">Sign up</button>
+        <button type="button" role="tab" id="tab-login" aria-selected="false" data-tab="login">Log in</button>
+        <span class="modal__tab-pill" aria-hidden="true"></span>
+      </div>
+      <form class="modal__form" novalidate>
+        <h2 class="modal__title" id="authTitle">Create your account</h2>
+        <p class="modal__sub">Fuel your fitness journey in under a minute.</p>
+        <label class="field field--name"><span>Name</span><input type="text" name="name" autocomplete="name" placeholder="Dany Carter"></label>
+        <label class="field"><span>Email</span><input type="email" name="email" autocomplete="email" placeholder="you@example.com" required></label>
+        <label class="field"><span>Password</span><input type="password" name="password" autocomplete="new-password" placeholder="At least 8 characters" minlength="8" required></label>
+        <p class="modal__error" role="alert"></p>
+        <button class="btn-signup btn-signup--block" type="submit" data-hover>
+          <span class="btn-signup__label">Create account</span>
+          <span class="btn-signup__arrow" aria-hidden="true"><svg><use href="#i-arrow"/></svg></span>
+        </button>
+        <p class="modal__note">Demo only — nothing you type leaves this page.</p>
+      </form>
+      <div class="modal__success" hidden>
+        <svg class="modal__check" viewBox="0 0 120 60"><path d="M0 30h36l8-8 8 8h6l7 12 12-36 12 46 6-22h25" pathLength="1"/></svg>
+        <h2 class="modal__title">You're in, <span class="js-auth-name">athlete</span>.</h2>
+        <p class="modal__sub">Your pulse is calibrated. Let's get moving.</p>
+        <button class="btn-ghost" type="button" data-close data-hover>Continue</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" role="status" aria-live="polite"></div>
+
+  <script src="assets/js/app.js" defer></script>
+</body>
+</html>
