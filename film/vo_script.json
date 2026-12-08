@@ -3,14 +3,20 @@
   "speed": 0.9,
   "lines": [
     { "id": "vo01", "text": "Every heartbeat... tells a story." },
-    { "id": "vo02", "text": "This is Fit Pulse. A fitness experience, designed to move with you." },
-    { "id": "vo03", "text": "Fuel your fitness journey, with a dynamic app built for a healthier lifestyle." },
-    { "id": "vo04", "text": "Meet the Pulse Island. A navigation that breathes. It listens to your scroll, and beats faster, the harder you move." },
-    { "id": "vo05", "text": "Your health, at a glance. Weekly stats, active tasks, streaks and goals. All in one place." },
-    { "id": "vo06", "text": "Track every run in real time. Duration, distance and progress, powered by smart tracking." },
-    { "id": "vo07", "text": "Three screens. One rhythm." },
-    { "id": "vo08", "text": "Boxing. Running. Strength. Recovery. Whatever your fight, Fit Pulse keeps the pace." },
-    { "id": "vo09", "text": "Sign in... for fitness success." },
-    { "id": "vo10", "text": "Fit Pulse. Feel the pulse." }
+    { "id": "vo02a", "text": "Make yours..." },
+    { "id": "vo02b", "text": "count.", "speed": 0.84 },
+    { "id": "vo03", "text": "This is Fit Pulse." },
+    { "id": "vo04", "text": "A navigation... with a pulse." },
+    { "id": "vo05", "text": "Your health, at a glance." },
+    { "id": "vo06", "text": "Every run. In real time." },
+    { "id": "vo07a", "text": "Three screens." },
+    { "id": "vo07b", "text": "One rhythm." },
+    { "id": "vo08a", "text": "Boxing." },
+    { "id": "vo08b", "text": "Running." },
+    { "id": "vo08c", "text": "Strength." },
+    { "id": "vo08d", "text": "Recovery." },
+    { "id": "vo09", "text": "Strength isn't given. It's built... one beat at a time." },
+    { "id": "vo10", "text": "Sign in... for fitness success." },
+    { "id": "vo11", "text": "Fit Pulse. Feel the pulse." }
   ]
 }

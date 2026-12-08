@@ -1,11 +1,12 @@
 """FitPulse film: original score, sound design and final mix, synthesised from scratch.
 
-Usage: python3 film/make_audio.py <cues.json> <vo_dir> <out.wav>
+Usage: python3 film/make_audio.py <cues.json> <vo_dir> <out.wav> [stems_dir]
 
-Every sound here is generated in numpy (no samples). Timing comes from cues.json,
-which render.js writes from the director timeline, including telemetry recorded
-from the site itself (its heartbeats and the tracker gauge), so the audio lands on
-the exact frames where things happen on screen.
+Every sound here is generated in numpy (no samples). The concept: the heart rate is the tempo.
+The cold open is a heartbeat speeding up from 54 to 120 BPM; at the drop it becomes the track's
+kick at 120 BPM; at the end it slows back to 60. Timing comes from cues.json, which render.js
+writes from the director's timeline (plus telemetry from the site itself, such as its heartbeats
+and the tracker gauge), so every hit, whoosh, click and keystroke lands on its frame.
 """
 import json
 import subprocess
@@ -14,6 +15,7 @@ from pathlib import Path
 
 import numpy as np
 import soundfile as sf
+from scipy.ndimage import maximum_filter1d
 from scipy.signal import butter, fftconvolve, sosfilt
 
 SR = 48000
@@ -22,11 +24,12 @@ VO_DIR = Path(sys.argv[2])
 OUT = Path(sys.argv[3])
 DUR = float(cues["duration"])
 N = int(DUR * SR)
-BPM = 100
-BEAT = 60 / BPM          # 0.6 s
-BAR = 4 * BEAT           # 2.4 s
-NBARS = int(round(DUR / BAR))
-rng = np.random.default_rng(20261207)
+T0 = float(cues["t0"])           # the drop
+BPM = float(cues.get("bpm", 120))
+BEAT = 60 / BPM                  # 0.5 s
+BAR = 4 * BEAT                   # 2.0 s
+STEP = BEAT / 4                  # a sixteenth
+rng = np.random.default_rng(20261208)
 
 
 # ------------------------------------------------------------------ helpers
@@ -62,6 +65,7 @@ def tv_filter(x, fcs, kind="low", bw=1.0, block=128):
     """Time-varying filter: cutoff (or band centre) per sample, processed in short blocks."""
     y = np.zeros_like(x)
     zi = None
+    fcs = np.broadcast_to(np.asarray(fcs, dtype=np.float64), (len(x),))
     for i in range(0, len(x), block):
         fc = float(np.clip(fcs[min(i + block // 2, len(fcs) - 1)], 30, SR * 0.45))
         if kind == "band":
@@ -69,8 +73,8 @@ def tv_filter(x, fcs, kind="low", bw=1.0, block=128):
         else:
             s = sos(kind, fc)
         if zi is None:
-            zi = np.zeros((s.shape[0], 2))
-        y[i:i + block], zi = sosfilt(s, x[i:i + block], zi=zi)
+            zi = np.zeros((s.shape[0],) + ((2,) if x.ndim == 1 else (2, x.shape[1])))
+        y[i:i + block], zi = sosfilt(s, x[i:i + block], axis=0, zi=zi)
     return y
 
 
@@ -95,7 +99,7 @@ def sine(freq, n, ph0=0.0):
 
 def env_ar(n, a, r):
     e = np.ones(n)
-    na, nr = int(a * SR), int(r * SR)
+    na, nr = min(n, int(a * SR)), min(n, int(r * SR))
     if na:
         e[:na] = np.linspace(0, 1, na) ** 1.5
     if nr:
@@ -106,6 +110,10 @@ def env_ar(n, a, r):
 def pan_gains(p):
     a = (p + 1) * np.pi / 4
     return np.cos(a) * np.sqrt(2), np.sin(a) * np.sqrt(2)
+
+
+def seg(t, a, b):
+    return np.clip((t - a) / (b - a), 0, 1)
 
 
 class Bus:
@@ -128,12 +136,13 @@ class Bus:
             self.x[i:i + len(sig)] += sig * gain
 
 
-def make_ir(sec, seed, damp=5500.0, pre=0.018):
+def make_ir(sec, seed, damp=5500.0, pre=0.018, width=1.0):
     r = np.random.default_rng(seed)
     n = int(sec * SR)
     t = tt(n)
     env = 10 ** (-3 * t / sec)  # -60 dB at `sec`
-    ir = np.stack([r.standard_normal(n), r.standard_normal(n)], 1) * env[:, None]
+    a, b = r.standard_normal(n), r.standard_normal(n)
+    ir = np.stack([a, a * (1 - width) + b * width], 1) * env[:, None]
     # high frequencies die faster: blend towards a dark copy over time
     dark = lp(ir, damp * 0.35, 1)
     k = np.clip(t / (sec * 0.6), 0, 1)[:, None]
@@ -146,358 +155,8 @@ def reverb(x, ir):
     return np.stack([fftconvolve(x[:, c], ir[:, c])[:N] for c in range(2)], 1)
 
 
-# ------------------------------------------------------------------ arrangement
-def section(b):
-    if b < 4:
-        return "intro"
-    if b < 8:
-        return "A"
-    if b < 12:
-        return "A2"
-    if b == 12:
-        return "brk"
-    if b < 16:
-        return "B"
-    if b < 20:
-        return "B2"
-    if b < 23:
-        return "half"
-    if b < 27:
-        return "C"
-    if b < 30:
-        return "build"
-    if b < 32:
-        return "drop"
-    return "end"
-
-
-CHORDS = {
-    "Dm": dict(root=38, pad=[50, 57, 62, 65, 69], arp=[62, 65, 69, 72, 74]),
-    "Bb": dict(root=34, pad=[46, 53, 58, 62, 65], arp=[58, 62, 65, 69, 70]),
-    "F": dict(root=41, pad=[53, 57, 60, 65, 69], arp=[60, 65, 69, 72, 76]),
-    "C": dict(root=36, pad=[48, 55, 60, 64, 67], arp=[60, 64, 67, 72, 74]),
-}
-PROG = ["Dm", "Bb", "F", "C"]
-END_PROG = {32: "Dm", 33: "Bb", 34: "F"}
-
-
-def chord(b):
-    return CHORDS[END_PROG.get(b, PROG[b % 4])]
-
-
-drums, bass, pad, arp, fx, vo_bus = Bus(), Bus(), Bus(), Bus(), Bus(), Bus()
-kick_times = []
-
-
-# ------------------------------------------------------------------ instruments
-def kick(vel=1.0):
-    n = int(0.55 * SR)
-    t = tt(n)
-    f = 44 + 100 * np.exp(-t / 0.032)
-    body = sine(f, n) * np.exp(-t / 0.3)
-    click = hp(rng.standard_normal(n) * np.exp(-t / 0.0035), 1800) * 0.3
-    return np.tanh(body * 1.5 + click) * vel
-
-
-def clap(vel=1.0):
-    n = int(0.5 * SR)
-    t = tt(n)
-    e = sum(np.where(t >= d, np.exp(-(t - d) / 0.0065), 0) for d in (0, 0.011, 0.023)) + 0.55 * np.exp(-t / 0.13) * (t >= 0.023)
-    s = bp(rng.standard_normal(n) * e, 950, 6500)
-    body = sine(185, n) * np.exp(-t / 0.045) * 0.35
-    return (s + body) * vel * 0.8
-
-
-def hat(vel=1.0, open_=False):
-    n = int((0.42 if open_ else 0.07) * SR)
-    t = tt(n)
-    metal = sum(np.sign(sine(f, n)) for f in (3140, 4210, 5320, 6370, 7650, 8810)) / 6
-    s = hp(rng.standard_normal(n) * 0.7 + metal * 0.5, 7200, 2)
-    return s * np.exp(-t / (0.11 if open_ else 0.014)) * vel * 0.45
-
-
-def bass_note(m, dur, vel=1.0, cutoff=420):
-    n = int(dur * SR)
-    t = tt(n)
-    f = mtof(m)
-    raw = saw(f, n) * 0.7 + sine(f, n) * 0.6
-    dark, bright = lp(raw, cutoff, 2), lp(raw, cutoff * 4, 2)
-    s = dark + (bright - dark) * np.exp(-t / 0.06)
-    return np.tanh(s * 1.3) * env_ar(n, 0.004, min(0.04, dur * 0.3)) * vel
-
-
-def sub_note(m, dur, vel=1.0):
-    n = int(dur * SR)
-    return sine(mtof(m), n) * env_ar(n, 0.02, 0.2) * vel
-
-
-def pad_chord(notes, dur, cutoff, a=0.5, r=1.1):
-    n = int((dur + r) * SR)
-    out = np.zeros((n, 2))
-    for m in notes:
-        for k, c in enumerate((-13, -6, 0, 7, 14)):
-            v = saw(mtof(m) * 2 ** (c / 1200), n)
-            gl, gr = pan_gains((k - 2) / 2.2)
-            out[:, 0] += v * gl
-            out[:, 1] += v * gr
-    out = lp(out, cutoff, 4)
-    e = np.ones(n)
-    na = int(a * SR)
-    e[:na] = np.linspace(0, 1, na) ** 2
-    nr = int(r * SR)
-    e[-nr:] = np.linspace(1, 0, nr) ** 2
-    return out * e[:, None] / (len(notes) * 5) * 2.2
-
-
-def pluck(m, vel=1.0, tau=0.2):
-    n = int(0.7 * SR)
-    t = tt(n)
-    f = mtof(m)
-    s = sine(f, n) * 0.6 + sine(2 * f, n) * 0.22 * np.exp(-t / 0.05) + lp(saw(f, n), 2600) * 0.25
-    return s * np.exp(-t / tau) * env_ar(n, 0.002, 0.05) * vel
-
-
-def bell(m, vel=1.0, tau=1.2):
-    n = int(2.5 * SR)
-    t = tt(n)
-    f = mtof(m)
-    s = sine(f, n) + 0.45 * sine(f * 2.76, n) * np.exp(-t / 0.4) + 0.25 * sine(f * 5.4, n) * np.exp(-t / 0.15)
-    return s * np.exp(-t / tau) * env_ar(n, 0.003, 0.1) * vel * 0.5
-
-
-def heartbeat(vel=1.0):
-    n = int(0.6 * SR)
-    t = tt(n)
-
-    def thump(f0, f1, tau):
-        f = f1 + (f0 - f1) * np.exp(-t / 0.03)
-        return sine(f, n) * np.exp(-t / tau) + lp(rng.standard_normal(n) * np.exp(-t / 0.02), 220) * 0.5
-
-    lub = thump(78, 46, 0.11)
-    dub = np.roll(thump(92, 55, 0.08), int(0.16 * SR)) * 0.62
-    dub[: int(0.16 * SR)] = 0
-    return np.tanh((lub + dub) * 1.6) * vel
-
-
-def boom(vel=1.0):
-    n = int(3.5 * SR)
-    t = tt(n)
-    f = 38 + 70 * np.exp(-t / 0.09)
-    sub = sine(f, n) * np.exp(-t / 1.1)
-    thud = lp(rng.standard_normal(n) * np.exp(-t / 0.25), 260, 2) * 0.9
-    return np.tanh((sub * 1.2 + thud) * 1.3) * vel
-
-
-def crash(dur=3.0, vel=1.0):
-    n = int(dur * SR)
-    t = tt(n)
-    metal = sum(sine(f, n, rng.random()) for f in (3523, 4691, 5933, 7187, 8432, 9911)) / 6
-    s = bp(rng.standard_normal(n), 2800, 14000) * 0.8 + hp(metal, 3000) * 0.35
-    return s * np.exp(-t / (dur * 0.38)) * env_ar(n, 0.002, 0.3) * vel
-
-
-def reverse_swell(dur, vel=1.0):
-    c = crash(dur + 0.4, 1.0)[: int(dur * SR)][::-1]
-    return c * np.linspace(0, 1, len(c)) ** 2 * vel
-
-
-def riser(dur, vel=1.0, f0=300, f1=7000):
-    n = int(dur * SR)
-    t = tt(n)
-    k = t / dur
-    noise = tv_filter(rng.standard_normal(n), f0 * (f1 / f0) ** (k ** 1.6), "band", 0.8)
-    tone = sine(140 * 2 ** (3.2 * k ** 1.8), n) * 0.18
-    trem = 0.75 + 0.25 * np.sin(2 * np.pi * np.cumsum(2 + 22 * k ** 2) / SR)
-    return (noise * 0.9 + tone) * (k ** 2.2) * trem * vel
-
-
-def whoosh(dur, vel=1.0, f_lo=380, f_hi=2600):
-    n = int(dur * SR)
-    t = tt(n)
-    k = t / dur
-    centre = f_lo + (f_hi - f_lo) * np.sin(np.pi * k) ** 1.5
-    s = tv_filter(rng.standard_normal(n), centre, "band", 1.1)
-    return s * np.sin(np.pi * k) ** 2.2 * vel
-
-
-def click(vel=1.0, f=2500):
-    n = int(0.05 * SR)
-    t = tt(n)
-    s = sine(f, n) * np.exp(-t / 0.009) + hp(rng.standard_normal(n), 4500) * np.exp(-t / 0.0025) * 0.6
-    return s * vel
-
-
-def pop(vel=1.0):
-    n = int(0.25 * SR)
-    t = tt(n)
-    f = 300 + 700 * np.exp(-t / 0.018)
-    return sine(f, n) * np.exp(-t / 0.05) * vel
-
-
-# ------------------------------------------------------------------ score
-for b in range(NBARS):
-    t0 = b * BAR
-    sec = section(b)
-    ch = chord(b)
-
-    # pad: always present, its colour follows the story
-    cutoff = {"intro": 600 + 300 * b, "A": 1700, "A2": 2300, "brk": 3200, "B": 1900, "B2": 2300,
-              "half": 2700, "C": 3000, "build": [1500, 2600, 4600][min(2, max(0, b - 27))], "drop": 900, "end": 2600}[sec]
-    level = {"intro": 0.32 + 0.1 * b, "A": 0.55, "A2": 0.55, "brk": 0.85, "B": 0.5, "B2": 0.52, "half": 0.75,
-             "C": 0.55, "build": 0.6 + 0.1 * (b - 27), "drop": 0.55, "end": 0.95}[sec]
-    a = 1.4 if sec in ("intro", "brk", "end") else 0.35
-    notes = ch["pad"] + ([ch["pad"][2] + 12] if sec in ("half", "end", "brk") else [])
-    pad.add(pad_chord(notes, BAR + (2.6 if b == NBARS - 1 else 0), cutoff, a=a), t0, level)
-
-    # drums
-    if sec in ("A", "A2", "B", "B2", "C") or (sec == "build" and b < 29):
-        for i in range(4):
-            kick_times.append(t0 + i * BEAT)
-            drums.add(kick(1.0 if i == 0 else 0.92), t0 + i * BEAT, 0.95)
-        for i in (1, 3):
-            drums.add(clap(0.95), t0 + i * BEAT, 0.62, pan=0.05)
-    if sec == "half":
-        for i, v in ((0, 1.0), (2.5, 0.8)):
-            kick_times.append(t0 + i * BEAT)
-            drums.add(kick(v), t0 + i * BEAT, 0.95)
-        drums.add(clap(1.0), t0 + 2 * BEAT, 0.7)
-    if sec == "build" and b == 29:
-        # snare roll: 8ths → 16ths → 32nds, rising
-        steps = [(i * 0.5, 0) for i in range(4)] + [(2 + i * 0.25, 1) for i in range(4)] + [(3 + i * 0.125, 2) for i in range(8)]
-        for j, (bt, _) in enumerate(steps):
-            v = 0.35 + 0.65 * (j / len(steps)) ** 1.3
-            drums.add(clap(v), t0 + bt * BEAT, 0.6, pan=0.15 * np.sin(j))
-    # hats
-    hat_div = {"A": 2, "A2": 4, "B": 2, "B2": 4, "C": 4, "half": 2, "build": 4, "brk": 2}.get(sec, 0)
-    if sec == "intro" and b == 3:
-        hat_div = 4
-    for i in range(4 * hat_div):
-        if sec == "build" and b == 29 and i >= 12:
-            break
-        pos = i / hat_div
-        accent = 1.0 if (i % hat_div) == hat_div // 2 else (0.55 if hat_div == 4 and i % 2 else 0.75)
-        g = 0.42 if sec != "brk" else 0.2
-        if sec == "intro":
-            g = 0.1 + 0.25 * i / 16
-        drums.add(hat(accent), t0 + pos * BEAT, g, pan=0.25 if i % 2 else -0.15)
-    if sec == "C":
-        for i in range(4):
-            drums.add(hat(0.7, True), t0 + (i + 0.5) * BEAT, 0.22, pan=0.3)
-
-    # bass
-    if sec in ("A", "A2", "B", "B2", "C", "build"):
-        cut = {"build": 380 + 250 * (b - 27)}.get(sec, 520 if sec in ("A2", "C") else 430)
-        for i in range(8):
-            m = ch["root"] + (12 if i == 7 else 0)
-            bass.add(bass_note(m, BEAT / 2 * 0.92, 0.95 if i % 2 == 0 else 0.78, cut), t0 + i * BEAT / 2, 0.5)
-        if sec == "build" and b == 29:
-            pass
-    if sec == "half":
-        bass.add(sub_note(ch["root"], BAR * 0.98, 1.0), t0, 0.55)
-        bass.add(bass_note(ch["root"], BAR * 0.95, 0.8, 300), t0, 0.35)
-    if sec == "intro" and b >= 2:
-        for i in range(4):
-            bass.add(bass_note(ch["root"], BEAT * 0.5, 0.6 + 0.1 * i, 220 + 60 * (b - 2) + 30 * i), t0 + i * BEAT, 0.42)
-    if sec == "drop":
-        bass.add(sub_note(38, BAR * 0.98, 0.7), t0, 0.35)
-
-    # arp
-    arp_div = {"A": 2, "A2": 4, "B": 2, "B2": 4, "C": 4, "build": 4, "brk": 1}.get(sec, 0)
-    pattern = [0, 2, 1, 3, 2, 4, 3, 1]
-    for i in range(4 * arp_div):
-        if sec == "build" and b == 29 and i >= 12:
-            break
-        m = ch["arp"][pattern[i % 8]] + (12 if sec == "C" and i % 4 == 3 else 0)
-        v = 0.75 if i % 4 == 0 else 0.55
-        g = {"A": 0.16, "A2": 0.2, "B": 0.15, "B2": 0.19, "C": 0.24, "build": 0.14 + 0.06 * (b - 27), "brk": 0.22}[sec]
-        arp.add(pluck(m, v, 0.16 if arp_div == 4 else 0.24), t0 + i * BEAT / arp_div, g, pan=0.35 * np.sin(i * 1.7))
-
-# ------------------------------------------------------------------ hits, swells, risers
-for t, big in ((9.6, 1.0), (31.2, 0.45), (48.0, 0.95), (55.2, 0.7), (76.8, 1.15)):
-    fx.add(boom(big), t, 0.9)
-    fx.add(crash(3.2 if big > 0.8 else 2.2, big), t, 0.55)
-for t, d in ((9.6, 1.8), (48.0, 1.2), (55.2, 1.2), (76.8, 1.8)):
-    fx.add(reverse_swell(d, 0.9), t - d, 0.5)
-for t0, t1, g in ((6.9, 9.6, 0.5), (29.6, 31.2, 0.3), (69.6, 72.0, 0.55), (75.0, 76.8, 0.5)):
-    fx.add(riser(t1 - t0), t0, g)
-
-# ------------------------------------------------------------------ sound design synced to picture
-for h in cues["heartbeats"]:
-    fx.add(heartbeat(1.0), h - 0.01, 0.85)
-for h in cues.get("endBeats", []):
-    fx.add(heartbeat(0.95), h - 0.01, 0.8)
-# the site's own heart: audible while the Pulse Island is on camera (it races during the scroll burst)
-for h in cues.get("siteBeats", []):
-    if 19.6 <= h <= 27.9:
-        fx.add(heartbeat(0.75), h - 0.005, 0.42)
-
-# island link sweep: rising pentatonic plucks
-for i, h in enumerate(cues.get("hovers", [])):
-    m = [74, 77, 79, 81, 84, 86][i % 6]
-    fx.add(pluck(m, 0.9, 0.22), h - 0.03, 0.26, pan=-0.5 + i * 0.2)
-    fx.add(bell(m + 12, 0.5, 0.5), h - 0.03, 0.08, pan=-0.5 + i * 0.2)
-
-# clicks (press + release)
-for c in cues["clicks"]:
-    fx.add(click(0.9, 2600), c["t"], 0.32)
-    fx.add(click(0.6, 1900), c["t"] + 0.09, 0.26)
-    if c["what"] == "add-task":
-        fx.add(pop(1.0), c["t"] + 0.1, 0.4)
-        for k, m in enumerate((86, 90, 93)):
-            fx.add(bell(m, 0.6, 0.35), c["t"] + 0.12 + k * 0.05, 0.05, pan=0.3)
-
-# tracker gauge: a soft tick for every percent, pitch climbing with progress
-for t, v in cues.get("gauge", []):
-    if v > 0 and 38.0 < t < 48.0:
-        fx.add(click(0.5, 1400 * 2 ** (v / 50 * 1.2)), t, 0.07, pan=0.35)
-
-# camera moves and UI motion
-WHOOSH = [
-    (19.0, 1.3, 0.38, -0.3), (24.4, 0.9, 0.18, 0.2), (26.7, 1.1, 0.34, 0.3), (27.65, 0.75, 0.4, 0.5),
-    (29.35, 0.8, 0.32, -0.4), (37.6, 1.2, 0.36, -0.2), (41.2, 1.2, 0.16, 0.4), (45.9, 1.5, 0.36, 0.0),
-    (48.9, 0.6, 0.22, -0.6), (49.15, 0.6, 0.24, 0.0), (49.45, 0.6, 0.22, 0.6), (51.6, 0.9, 0.2, 0.0),
-    (53.4, 1.0, 0.26, -0.3), (54.6, 1.1, 0.36, 0.4), (63.6, 1.3, 0.36, -0.3), (65.7, 0.8, 0.2, 0.4),
-    (66.9, 0.8, 0.2, -0.3), (71.4, 1.1, 0.34, 0.0), (74.1, 0.7, 0.34, 0.0), (76.0, 0.8, 0.3, 0.0),
-]
-for t, d, g, p in WHOOSH:
-    fx.add(whoosh(d, 1.0), t, g, pan=p)
-
-# cold-open title shimmer and end-card sting
-for t in (1.1, 2.25):
-    fx.add(reverse_swell(0.5, 0.35), t - 0.45, 0.22)
-for k, m in enumerate((74, 77, 81, 86, 89)):
-    fx.add(bell(m, 0.8, 1.6), 77.3 + k * 0.07, 0.11, pan=-0.4 + k * 0.2)
-
-# ------------------------------------------------------------------ voice-over
-vo_env = np.zeros(N)
-for v in cues["vo"]:
-    w, sr = sf.read(VO_DIR / f"{v['id']}.wav", dtype="float64")
-    assert sr == SR, sr
-    if w.ndim > 1:
-        w = w.mean(1)
-    w = hp(w, 85, 2)
-    vo_bus.add(w, v["t"], 0.92)
-    i = int(v["t"] * SR)
-    j = min(N, i + len(w))
-    vo_env[i:j] = np.maximum(vo_env[i:j], 1.0)
-
-# ------------------------------------------------------------------ mix
-# kick sidechain pump on the tonal buses
-pump = np.ones(N)
-L = int(0.32 * SR)
-pt = tt(L)
-shape = 1 - 0.55 * np.exp(-pt / 0.11) * np.clip(pt / 0.004, 0, 1)
-for k in kick_times:
-    i = int(k * SR)
-    j = min(N, i + L)
-    pump[i:j] = np.minimum(pump[i:j], shape[: j - i])
-
-# smooth voice ducking envelope (attack 60 ms, release 380 ms)
-def smooth(x, a, r):
-    y = np.zeros_like(x)
-    ka, kr = np.exp(-1 / (a * SR)), np.exp(-1 / (r * SR))
-    # vectorised enough: process in chunks with a python loop over a decimated signal
-    dec = 48
+def smooth_env(x, a, r, dec=32):
+    """One-pole envelope follower (separate attack/release), run on a decimated signal."""
     xd = x[::dec]
     yd = np.zeros_like(xd)
     s = 0.0
@@ -508,33 +167,636 @@ def smooth(x, a, r):
     return np.interp(np.arange(len(x)), np.arange(len(xd)) * dec, yd)
 
 
-duck = 1 - 0.5 * smooth(vo_env, 0.06, 0.38)
+def compress(x, thr_db, ratio, a=0.005, r=0.12, makeup_db=0.0):
+    """Feed-forward RMS-ish compressor on a stereo signal (linked)."""
+    lvl = smooth_env(np.max(np.abs(x), 1), a, r)
+    thr = 10 ** (thr_db / 20)
+    g = np.where(lvl > thr, (np.maximum(lvl, 1e-9) / thr) ** (1 / ratio - 1), 1.0)
+    return x * (g * 10 ** (makeup_db / 20))[:, None]
 
-ir_big = make_ir(3.2, 1, 6000)
-ir_small = make_ir(1.1, 2, 7000, 0.012)
 
-music = drums.x * 0.9 + (bass.x * 1.0 + pad.x * 0.8 + arp.x * 0.85) * pump[:, None]
-# ping-pong delay on the arp (3/16)
-d = int(0.45 * SR)
+def sat(x, drive=1.0):
+    return np.tanh(x * drive) / np.tanh(drive)
+
+
+# ------------------------------------------------------------------ harmony (F minor)
+CHORDS = {
+    "Fm": dict(root=29, pad=[53, 56, 60, 63, 67], arp=[65, 68, 72, 75, 77, 79]),
+    "Db": dict(root=37, pad=[49, 53, 56, 60, 65], arp=[65, 68, 72, 73, 77, 80]),
+    "Ab": dict(root=32, pad=[56, 60, 63, 68, 70], arp=[68, 70, 72, 75, 80, 82]),
+    "Eb": dict(root=39, pad=[51, 55, 58, 63, 67], arp=[63, 67, 70, 72, 75, 79]),
+}
+# one chord per bar from the drop; sections follow the picture (bar k starts at T0 + 2k s)
+LOOP = ["Fm", "Db", "Ab", "Eb"]
+PLAN = (
+    [("A", c) for c in LOOP]                      # 10-18  hero
+    + [("B", c) for c in LOOP]                    # 18-26  pulse island, menu
+    + [("C", c) for c in LOOP] + [("C", "Fm"), ("C", "Eb")]   # 26-38  dashboard, tracker
+    + [("D", "Db"), ("D", "Ab"), ("D2", "Eb"), ("D2", "Eb")]  # 38-46  the phones: breakdown
+    + [("E", c) for c in LOOP]                    # 46-54  programs: the build, strobe
+    + [("F", "Fm"), ("F", "Db"), ("F2", "Eb")]    # 54-60  second drop, montage, PULSE
+    + [("G", c) for c in LOOP[:3]] + [("Gx", "Eb")]   # 60-68  features, manifesto
+    + [("H", "Fm"), ("H", "Db"), ("H2", "Eb")]    # 68-74  join
+)
+NBARS = len(PLAN)
+END_T = T0 + NBARS * BAR                          # 74.0: the final hit
+
+
+def bar_t(b, step=0.0):
+    return T0 + b * BAR + step * STEP
+
+
+drums, bass, pad, arp, fx, hits, vo_bus = Bus(), Bus(), Bus(), Bus(), Bus(), Bus(), Bus()
+kick_times = []
+
+
+# ------------------------------------------------------------------ instruments
+def kick(vel=1.0, tone=mtof(29)):
+    """Punchy kick tuned to F1: a fast pitch drop into a tuned sub tail, a click on top."""
+    n = int(0.6 * SR)
+    t = tt(n)
+    f = tone + 150 * np.exp(-t / 0.028) + 40 * np.exp(-t / 0.12)
+    body = sine(f, n) * (np.exp(-t / 0.32) * 0.85 + 0.15 * np.exp(-t / 0.06))
+    click = hp(rng.standard_normal(n) * np.exp(-t / 0.003), 2500) * 0.35
+    knock = bp(rng.standard_normal(n), 900, 3000) * np.exp(-t / 0.012) * 0.25
+    return sat(body * 1.4 + click + knock, 1.6) * env_ar(n, 0.0005, 0.05) * vel
+
+
+def snare(vel=1.0, pitch=1.0):
+    n = int(0.55 * SR)
+    t = tt(n)
+    body = (sine(195 * pitch, n) * 0.8 + sine(330 * pitch, n) * 0.35) * np.exp(-t / 0.055)
+    noise = bp(rng.standard_normal(n), 1400, 9500) * (np.exp(-t / 0.16) * 0.9 + 0.4 * np.exp(-t / 0.02))
+    crack = hp(rng.standard_normal(n), 3000) * np.exp(-t / 0.004) * 0.6
+    return sat(body + noise + crack, 1.3) * vel * 0.8
+
+
+def clap(vel=1.0):
+    n = int(0.5 * SR)
+    t = tt(n)
+    e = sum(np.where(t >= d, np.exp(-(t - d) / 0.0065), 0) for d in (0, 0.010, 0.021)) + 0.6 * np.exp(-(t - 0.021) / 0.14) * (t >= 0.021)
+    return bp(rng.standard_normal(n) * e, 900, 7000) * vel * 0.75
+
+
+def hat(vel=1.0, open_=False):
+    n = int((0.5 if open_ else 0.08) * SR)
+    t = tt(n)
+    metal = sum(np.sign(sine(f, n, rng.random())) for f in (3140, 4210, 5320, 6370, 7650, 8810)) / 6
+    s = hp(rng.standard_normal(n) * 0.6 + metal * 0.55, 7000, 2)
+    return s * np.exp(-t / (0.12 if open_ else 0.013)) * env_ar(n, 0.0005, 0.01) * vel * 0.42
+
+
+def shaker(vel=1.0):
+    n = int(0.09 * SR)
+    t = tt(n)
+    return bp(rng.standard_normal(n), 5000, 13000) * np.sin(np.pi * np.clip(t / 0.06, 0, 1)) ** 2 * vel * 0.3
+
+
+def tom(m, vel=1.0, tau=0.22):
+    n = int(0.8 * SR)
+    t = tt(n)
+    f = mtof(m) * (1 + 0.5 * np.exp(-t / 0.03))
+    s = sine(f, n) * np.exp(-t / tau) + lp(rng.standard_normal(n), 1500) * np.exp(-t / 0.02) * 0.4
+    return sat(s, 1.4) * vel
+
+
+def bass808(m, dur, vel=1.0, glide=0.0):
+    """Saturated 808: a little pitch punch, a long tuned tail, harmonics for small speakers."""
+    n = int(dur * SR)
+    t = tt(n)
+    f = mtof(m) * 2 ** ((glide * np.exp(-t / 0.05) + 0.25 * np.exp(-t / 0.012)) / 12)
+    s = sine(f, n)
+    s = sat(s * 2.2, 1.0) * 0.55 + s * 0.6
+    s = lp(s, 1800, 2)
+    return s * np.exp(-t / 1.6) * env_ar(n, 0.002, min(0.05, dur * 0.4)) * vel
+
+
+def reese(m, dur, vel=1.0, cutoff=900):
+    """Detuned growl an octave above the 808: the second drop's grit."""
+    n = int(dur * SR)
+    t = tt(n)
+    f = mtof(m)
+    s = saw(f * 2 ** (-11 / 1200), n) + saw(f * 2 ** (11 / 1200), n) + 0.5 * saw(f / 2, n)
+    wob = cutoff * (0.75 + 0.25 * np.sin(2 * np.pi * (BPM / 60) * t))
+    s = tv_filter(s, wob, "low", block=256)
+    return sat(s * 0.9, 1.8) * env_ar(n, 0.003, min(0.04, dur * 0.3)) * vel * 0.5
+
+
+def pad_chord(notes, dur, cutoff, a=0.5, r=1.2, width=1.0):
+    n = int((dur + r) * SR)
+    out = np.zeros((n, 2))
+    for m in notes:
+        for k, c in enumerate((-14, -7, 0, 7, 14)):
+            v = saw(mtof(m) * 2 ** (c / 1200), n)
+            gl, gr = pan_gains((k - 2) / 2.2 * width)
+            out[:, 0] += v * gl
+            out[:, 1] += v * gr
+    out = lp(out, cutoff, 4)
+    e = np.ones(n)
+    na = int(a * SR)
+    e[:na] = np.linspace(0, 1, na) ** 2
+    nr = int(r * SR)
+    e[-nr:] = np.linspace(1, 0, nr) ** 2
+    return out * e[:, None] / (len(notes) * 5) * 2.4
+
+
+def pluck(m, vel=1.0, tau=0.18, bright=2800):
+    n = int(0.8 * SR)
+    t = tt(n)
+    f = mtof(m)
+    s = sine(f, n) * 0.55 + sine(2 * f, n) * 0.2 * np.exp(-t / 0.05) + lp(saw(f, n), bright) * 0.3 * np.exp(-t / 0.08)
+    return s * np.exp(-t / tau) * env_ar(n, 0.002, 0.05) * vel
+
+
+def bell(m, vel=1.0, tau=1.2):
+    n = int(3.0 * SR)
+    t = tt(n)
+    f = mtof(m)
+    s = sine(f, n) + 0.42 * sine(f * 2.76, n) * np.exp(-t / 0.4) + 0.22 * sine(f * 5.4, n) * np.exp(-t / 0.15)
+    return s * np.exp(-t / tau) * env_ar(n, 0.003, 0.1) * vel * 0.5
+
+
+def heartbeat(vel=1.0, period=1.0):
+    """Lub-dub; the gap between the two sounds tightens as the heart speeds up."""
+    n = int(0.7 * SR)
+    t = tt(n)
+
+    def thump(f0, f1, tau, dly):
+        u = np.clip(t - dly, 0, None)
+        f = f1 + (f0 - f1) * np.exp(-u / 0.03)
+        s = sine(f, n) * np.exp(-u / tau) + lp(rng.standard_normal(n) * np.exp(-u / 0.018), 240) * 0.55
+        return s * (t >= dly)
+
+    gap = float(np.clip(0.2 * np.sqrt(period / 1.1), 0.12, 0.21))
+    s = thump(82, 44, 0.12, 0) + thump(96, 52, 0.085, gap) * 0.6
+    return sat(s * 1.5, 1.3) * vel
+
+
+def monitor_beep(vel=1.0):
+    n = int(0.16 * SR)
+    t = tt(n)
+    return (sine(1046.5, n) + 0.12 * sine(2093, n)) * np.exp(-t / 0.05) * env_ar(n, 0.003, 0.03) * vel
+
+
+def boom(vel=1.0, tail=1.2):
+    n = int(4.0 * SR)
+    t = tt(n)
+    f = 34 + 90 * np.exp(-t / 0.08)
+    sub = sine(f, n) * np.exp(-t / tail)
+    thud = lp(rng.standard_normal(n) * np.exp(-t / 0.22), 280, 2) * 0.9
+    return sat(sub * 1.3 + thud, 1.4) * vel
+
+
+def crash(dur=3.0, vel=1.0):
+    n = int(dur * SR)
+    t = tt(n)
+    metal = sum(sine(f, n, rng.random()) for f in (3523, 4691, 5933, 7187, 8432, 9911)) / 6
+    s = bp(rng.standard_normal(n), 2600, 15000) * 0.8 + hp(metal, 3000) * 0.35
+    return s * np.exp(-t / (dur * 0.36)) * env_ar(n, 0.002, 0.3) * vel
+
+
+def braam(root, dur=3.2, vel=1.0, major=False):
+    """The cinematic horn blast: stacked detuned saws, the filter flaring open then closing."""
+    n = int(dur * SR)
+    t = tt(n)
+    out = np.zeros((n, 2))
+    third = 16 if major else 15
+    for m, g in ((root, 1.0), (root + 7, 0.7), (root + 12, 0.8), (root + third, 0.45), (root + 19, 0.3)):
+        for k, c in enumerate((-9, 0, 9)):
+            v = saw(mtof(m) * 2 ** (c / 1200), n) * g
+            gl, gr = pan_gains((k - 1) * 0.7)
+            out[:, 0] += v * gl
+            out[:, 1] += v * gr
+    cut = 140 + 2400 * np.exp(-t / 0.55) * (1 - np.exp(-t / 0.025))
+    out = tv_filter(out, cut, "low", block=256)
+    out = sat(out * 0.5, 2.2)
+    return out * (np.exp(-t / 1.4) * env_ar(n, 0.006, 0.6))[:, None] * vel * 0.6
+
+
+def punch(vel=1.0):
+    """A short cinematic hit for cuts: low thud, body, a breath of noise."""
+    n = int(0.9 * SR)
+    t = tt(n)
+    f = 46 + 110 * np.exp(-t / 0.025)
+    s = sine(f, n) * np.exp(-t / 0.2) + bp(rng.standard_normal(n), 300, 5000) * np.exp(-t / 0.035) * 0.45
+    return sat(s * 1.4, 1.5) * vel
+
+
+def clang(vel=1.0):
+    """Metallic slam layer for the big words."""
+    n = int(1.6 * SR)
+    t = tt(n)
+    s = sum(sine(f, n, rng.random()) * np.exp(-t / d) for f, d in ((187, 0.5), (413, 0.35), (731, 0.28), (1187, 0.2), (1733, 0.12)))
+    s += bp(rng.standard_normal(n), 1500, 9000) * np.exp(-t / 0.05) * 0.8
+    return s * vel * 0.35
+
+
+def reverse_swell(dur, vel=1.0):
+    c = crash(dur + 0.4, 1.0)[: int(dur * SR)][::-1]
+    return c * np.linspace(0, 1, len(c)) ** 2 * vel
+
+
+def riser(dur, vel=1.0, f0=300, f1=8000, tone0=110, octaves=3.0):
+    n = int(dur * SR)
+    t = tt(n)
+    k = t / dur
+    noise = tv_filter(rng.standard_normal(n), f0 * (f1 / f0) ** (k ** 1.5), "band", 0.8)
+    tone = (saw(tone0 * 2 ** (octaves * k ** 1.7), n) * 0.5 + sine(tone0 * 2 ** (octaves * k ** 1.7) * 2, n) * 0.5)
+    tone = lp(tone, 3000) * 0.22
+    trem = 0.7 + 0.3 * np.sin(2 * np.pi * np.cumsum(2 + 26 * k ** 2) / SR)
+    return (noise * 0.9 + tone) * (k ** 2.0) * trem * vel
+
+
+def whoosh(dur, vel=1.0, f_lo=320, f_hi=3200, peak=0.5):
+    """Filtered air: the band sweeps up to the move's peak and back down, louder at the peak."""
+    n = int(dur * SR)
+    t = tt(n)
+    k = t / dur
+    shape = np.where(k < peak, (k / peak), (1 - k) / (1 - peak))
+    shape = np.sin(np.pi / 2 * np.clip(shape, 0, 1))
+    centre = f_lo + (f_hi - f_lo) * shape ** 1.3
+    s = tv_filter(rng.standard_normal(n), centre, "band", 1.1)
+    s += tv_filter(rng.standard_normal(n), centre * 0.5, "band", 0.6) * 0.5
+    return s * shape ** 2.4 * vel
+
+
+def fly_through(dur, vel=1.0):
+    """The zoom through a letter: rushing air with a rising, then dropping pitch."""
+    n = int(dur * SR)
+    t = tt(n)
+    k = t / dur
+    w = whoosh(dur, 1.0, 250, 5200, 0.35)
+    tone = sine(90 * 2 ** (2.5 * np.sin(np.pi * k * 0.9)), n) * np.sin(np.pi * k) ** 2 * 0.25
+    return (w + tone) * vel
+
+
+def tick(vel=1.0, f=2600):
+    n = int(0.05 * SR)
+    t = tt(n)
+    s = sine(f, n) * np.exp(-t / 0.008) + hp(rng.standard_normal(n), 4500) * np.exp(-t / 0.002) * 0.6
+    return s * vel
+
+
+def key_tap(vel=1.0):
+    n = int(0.06 * SR)
+    t = tt(n)
+    f = 1800 * (1 + 0.15 * rng.standard_normal())
+    s = bp(rng.standard_normal(n), 1500, 7000) * np.exp(-t / 0.006) + sine(f, n) * np.exp(-t / 0.01) * 0.3
+    return s * vel
+
+
+def pop(vel=1.0):
+    n = int(0.25 * SR)
+    t = tt(n)
+    f = 320 + 800 * np.exp(-t / 0.016)
+    return sine(f, n) * np.exp(-t / 0.05) * vel
+
+
+# ------------------------------------------------------------------ the cold open (0 - 10 s)
+intro_beats = cues["introBeats"]
+periods = np.diff([intro_beats[0] - 1.1] + intro_beats)
+for i, (h, per) in enumerate(zip(intro_beats, periods)):
+    v = 0.72 + 0.28 * i / (len(intro_beats) - 1)
+    fx.add(heartbeat(v, per), h - 0.008, 0.95)
+    fx.add(monitor_beep(1.0), h - 0.004, 0.05 + 0.03 * i / len(intro_beats), pan=0.15)
+    kick_times.append(h)
+
+# a dark drone that opens up as the heart speeds up (Fm9, filter 260 Hz -> 1.6 kHz)
+dr_n = int((T0 - 0.2) * SR)
+dt_ = tt(dr_n)
+drone = np.zeros((dr_n, 2))
+for m, g in ((29, 0.9), (41, 0.6), (48, 0.35), (53, 0.3), (56, 0.22), (60, 0.2), (67, 0.12)):
+    for k, c in enumerate((-8, 0, 8)):
+        v = saw(mtof(m) * 2 ** (c / 1200), dr_n) * g
+        gl, gr = pan_gains((k - 1) * 0.8)
+        drone[:, 0] += v * gl
+        drone[:, 1] += v * gr
+drone = tv_filter(drone, 260 * (1600 / 260) ** (seg(dt_, 0.5, 9.4) ** 1.6), "low", block=256)
+drone *= (seg(dt_, 0.0, 2.2) ** 1.5 * (0.55 + 0.45 * seg(dt_, 4.5, 9.4)) * (1 - seg(dt_, 9.45, T0 - 0.2) ** 0.5))[:, None]
+pad.add(drone * 0.11, 0.0)
+# the title shimmer, a sub swell under the words, the riser into the drop
+fx.add(reverse_swell(0.9, 0.5), 1.25 - 0.85, 0.16)
+fx.add(riser(T0 - 6.3, 1.0, 250, 9000, 98, 3.4), 6.3, 0.36)
+fx.add(reverse_swell(1.1, 1.0), T0 - 1.1, 0.42)
+fx.add(sine(np.linspace(40, 58, int(3.2 * SR)), int(3.2 * SR)) * np.linspace(0, 1, int(3.2 * SR)) ** 2 * env_ar(int(3.2 * SR), 0.01, 0.15), T0 - 3.25, 0.28)
+
+# ------------------------------------------------------------------ the groove (10 - 74 s)
+PAT = {
+    # kick steps, snare steps, hat division (per beat), open hats, extra
+    "A": dict(k=[0, 8, 11], s=[4, 12], h=2, oh=[], cut=1400, level=0.55),
+    "B": dict(k=[0, 8, 11], s=[4, 12], h=4, oh=[], cut=1700, level=0.5),
+    "C": dict(k=[0, 8, 11], s=[4, 12], h=4, oh=[6, 14], cut=2100, level=0.5),
+    "D": dict(k=[], s=[], h=0, oh=[], cut=1300, level=0.75),
+    "D2": dict(k=[0], s=[8], h=2, oh=[], cut=2000, level=0.75),
+    "E": dict(k=[0, 4, 8, 12], s=[4, 12], h=2, oh=[], cut=1800, level=0.55),
+    "F": dict(k=[0, 4, 8, 12], s=[4, 12], h=4, oh=[2, 6, 10, 14], cut=2600, level=0.55),
+    "F2": dict(k=[0, 4], s=[4], h=4, oh=[2, 6], cut=2600, level=0.55),
+    "G": dict(k=[0, 8, 11], s=[4, 12], h=4, oh=[6, 14], cut=2300, level=0.5),
+    "Gx": dict(k=[], s=[], h=0, oh=[], cut=1500, level=0.7),
+    "H": dict(k=[0, 4, 8, 12], s=[4, 12], h=4, oh=[2, 6, 10, 14], cut=2600, level=0.55),
+    "H2": dict(k=[0, 4, 8], s=[4], h=4, oh=[2, 6], cut=2800, level=0.55),
+}
+HAT_ACC = {2: [1.0, 0.7], 4: [0.95, 0.45, 0.75, 0.5]}
+
+for b, (sec, cname) in enumerate(PLAN):
+    t0 = bar_t(b)
+    ch = CHORDS[cname]
+    P = PAT[sec]
+    # F2 and H2 hand the second half of the bar to a snare roll: the groove stops at its midpoint (or beat 4)
+    stop = {"F2": 8, "H2": 12}.get(sec, 16)
+
+    # pad
+    notes = ch["pad"] + ([ch["pad"][1] + 12] if sec in ("D", "D2", "Gx") else [])
+    a = 1.2 if sec in ("D", "Gx") else 0.25
+    pad.add(pad_chord(notes, BAR, P["cut"], a=a, width=1.25 if sec in ("D", "D2") else 1.0), t0, P["level"])
+
+    # kicks
+    for st in P["k"]:
+        kt = bar_t(b, st)
+        kick_times.append(kt)
+        drums.add(kick(1.0 if st % 8 == 0 else 0.88), kt, 0.95)
+    # snares + claps (the clap a hair late, for width)
+    for st in P["s"]:
+        big = sec in ("D2",)
+        drums.add(snare(1.0), bar_t(b, st), 0.5 if not big else 0.62)
+        drums.add(clap(0.9), bar_t(b, st) + 0.004, 0.42, pan=0.06)
+    # ghost snares that lean into the next bar
+    if sec in ("C", "G", "H") and b % 2 == 1:
+        drums.add(snare(0.35), bar_t(b, 15), 0.35, pan=-0.1)
+    # hats
+    div = P["h"]
+    for i in range(4 * div):
+        pos = i * 4 // div
+        if pos >= stop:
+            break
+        acc = HAT_ACC[div][i % div]
+        drums.add(hat(acc), bar_t(b, pos), 0.36, pan=0.22 if i % 2 else -0.12)
+    for st in P["oh"]:
+        drums.add(hat(0.8, True), bar_t(b, st), 0.22, pan=0.3)
+    if sec in ("F", "H"):
+        for i in range(16):
+            drums.add(shaker(0.6 + 0.4 * (i % 2)), bar_t(b, i) + 0.012, 0.25, pan=-0.35)
+
+    # bass: the 808 follows the kicks; in the breakdown it holds long notes
+    root = ch["root"]
+    if P["k"]:
+        steps = P["k"]
+        for j, st in enumerate(steps):
+            end = steps[j + 1] if j + 1 < len(steps) else stop
+            dur = (end - st) * STEP * 0.97
+            bass.add(bass808(root, dur, 1.0 if st == 0 else 0.85, glide=-2 if st == 0 and sec in ("F", "H") else 0), bar_t(b, st), 0.62)
+    elif sec in ("D", "Gx"):
+        bass.add(bass808(root, BAR * 0.98, 0.7), t0, 0.5)
+    if sec in ("F", "F2", "H", "H2"):
+        for i in range(8):
+            if sec in ("F2", "H2") and i >= 4:
+                break
+            bass.add(reese(root + 12, STEP * 2 * 0.9, 0.9 if i % 2 == 0 else 0.7, 700 if sec[0] == "F" else 900), bar_t(b, i * 2), 0.3)
+
+    # arp: sixteenths in the high-energy sections, eighths elsewhere
+    adiv = {"B": 2, "C": 4, "E": 2, "F": 4, "G": 4, "H": 4, "D2": 2}.get(sec, 0)
+    pattern = [0, 2, 4, 1, 3, 5, 2, 4]
+    for i in range(4 * adiv):
+        if sec == "F2" or (sec == "H2" and i >= 3 * adiv):
+            break
+        m = ch["arp"][pattern[i % 8] % len(ch["arp"])]
+        v = 0.8 if i % 4 == 0 else 0.55
+        g = {"B": 0.13, "C": 0.15, "E": 0.12 + 0.03 * (b - 18), "F": 0.17, "G": 0.15, "H": 0.17, "D2": 0.12}[sec]
+        arp.add(pluck(m, v, 0.15 if adiv == 4 else 0.22), bar_t(b, i * 4 // adiv), g, pan=0.4 * np.sin(i * 1.7))
+
+# the breakdown: the heart becomes the beat again ("Three screens. One rhythm.")
+for b in (14, 15):
+    for st in (0, 8):
+        fx.add(heartbeat(0.85, 1.0), bar_t(b, st) - 0.008, 0.7)
+        kick_times.append(bar_t(b, st))
+# into the programs: a tom fill
+for i, st in enumerate((8, 10, 12, 13, 14, 15)):
+    drums.add(tom([41, 41, 44, 44, 46, 48][i], 0.8 + 0.04 * i), bar_t(17, st), 0.5, pan=-0.3 + 0.12 * i)
+
+# the build (50 - 53.75): snare roll, then the strobe; total silence on the last sixteenth
+for i in range(16):
+    v = 0.35 + 0.65 * (i / 15) ** 1.4
+    drums.add(snare(v, 1.0 + 0.02 * i), bar_t(20, i), 0.36, pan=0.12 * np.sin(i))
+for i, s_t in enumerate(cues.get("strobe", [])):
+    drums.add(snare(1.0, 1.05 + 0.05 * i), s_t, 0.5)
+    drums.add(kick(1.0), s_t, 0.85)
+    hits.add(tom(53 + 2 * i, 0.9, 0.12), s_t, 0.35, pan=(-1) ** i * 0.3)
+    kick_times.append(s_t)
+fx.add(riser(3.7, 1.0, 300, 10000, 110, 3.6), 50.0, 0.46)
+fx.add(reverse_swell(1.0, 1.0), 53.75 - 1.0, 0.35)
+
+# 59 - 60: the PULSE window, a roll into the zoom
+for i in range(8):
+    tt_ = 59.0 + i * STEP
+    drums.add(snare(0.4 + 0.6 * i / 7, 1.0 + 0.04 * i), tt_, 0.42, pan=0.15 * np.sin(i * 2))
+for i in range(8):
+    drums.add(snare(0.5 + 0.5 * i / 7, 1.4 + 0.05 * i), 59.5 + i * STEP / 2, 0.36)
+fx.add(riser(1.0, 1.0, 600, 11000, 220, 2.0), 59.0, 0.45)
+fx.add(reverse_swell(0.8, 1.0), 60.0 - 0.8, 0.4)
+
+# 66 - 68: "one beat at a time" - only the heart, then a lift into the join section
+for h in (66.0, 67.0):
+    fx.add(heartbeat(0.95, 1.0), h - 0.008, 0.85)
+    kick_times.append(h)
+fx.add(riser(1.9, 1.0, 300, 7000, 110, 2.5), 66.1, 0.3)
+fx.add(reverse_swell(0.9, 1.0), 68.0 - 0.9, 0.3)
+
+# 72 - 74: the last build after "You're in"
+for i in range(8):
+    drums.add(snare(0.35 + 0.65 * i / 7, 1.0 + 0.03 * i), 73.0 + i * STEP, 0.42, pan=0.1 * np.sin(i))
+fx.add(riser(1.6, 1.0, 400, 10000, 130, 2.6), 72.4, 0.4)
+fx.add(reverse_swell(1.2, 1.0), END_T - 1.2, 0.45)
+
+# ------------------------------------------------------------------ the end card (74 - 82 s)
+end_beats = cues.get("endBeats", [])
+for i, h in enumerate(end_beats):
+    per = end_beats[i + 1] - h if i + 1 < len(end_beats) else 1.0
+    v = 1.0 - 0.3 * i / max(1, len(end_beats) - 1)
+    under_tag = any(x["id"] == "vo11" and x["t"] - 0.2 <= h <= x["t"] + x["d"] for x in cues["vo"])
+    fx.add(heartbeat(v, per), h - 0.008, 0.6 if under_tag else 0.85)   # softer under the tagline
+    fx.add(monitor_beep(1.0), h - 0.004, 0.06, pan=0.15)
+    kick_times.append(h)
+    bass.add(bass808(29 if i < 3 else 32, min(per, 1.0) * 0.95, 0.6 * v), h, 0.45)
+pad.add(pad_chord([49, 53, 56, 60, 65, 68], 2.0, 2600, a=0.05, r=0.8, width=1.3), END_T, 0.75)
+pad.add(pad_chord([44, 56, 60, 63, 68, 70, 75], DUR - END_T - 2.0 - 0.6, 2200, a=1.0, r=1.5, width=1.3), END_T + 2.0, 0.85)
+for k, m in enumerate((68, 72, 75, 80, 82)):
+    fx.add(bell(m, 0.85, 1.8), 76.95 + k * 0.08, 0.1, pan=-0.4 + k * 0.2)
+
+# ------------------------------------------------------------------ impacts
+for h in cues["hits"]:
+    t, fl = h["t"], h["flash"]
+    if fl >= 0.4:
+        hits.add(boom(1.0, 1.6 if t >= END_T else 1.1), t, 0.95)
+        hits.add(crash(4.0 if t >= END_T else 3.0, 1.0), t, 0.5)
+        hits.add(punch(1.0), t, 0.5)
+    else:
+        hits.add(punch(0.5 + 0.5 * min(1, fl * 4 + h["shake"] / 8)), t, 0.32)
+# braams on the three biggest moments
+hits.add(braam(29, 3.4), T0, 0.55)
+hits.add(braam(29, 2.4), 54.0, 0.55)
+hits.add(braam(25, 5.0, 1.0, major=True), END_T, 0.42)   # D-flat major: the end card's warm chord
+
+# kinetic type: the slams hit, the outline words swipe in
+for ev in cues["type"]:
+    t = ev["t"]
+    if ev["bg"]:
+        hits.add(punch(1.0), t, 0.55)
+        hits.add(clang(1.0), t, 0.5, pan=0.1)
+        hits.add(crash(1.2, 0.8), t, 0.2)
+    elif t < T0:
+        if ev["text"] in ("MAKE", "YOURS"):
+            hits.add(punch(0.85), t, 0.4)
+            hits.add(clang(0.6), t, 0.18)
+        hits.add(tom(41, 0.9, 0.25), t, 0.26)
+        fx.add(whoosh(0.32, 1.0, 600, 4200, 0.85), t - 0.28, 0.12, pan=0.2)
+    else:
+        fx.add(whoosh(0.4, 1.0, 500, 5000, 0.8), t - 0.3, 0.16, pan=-0.3)
+        hits.add(tom(44, 0.8, 0.2), t, 0.2)
+
+# whooshes that follow the camera's real moves (from its speed curve), plus the fly-throughs
+mot = np.asarray(cues.get("motion", []), dtype=float)
+if len(mot):
+    on = mot > 22
+    i = 0
+    while i < len(mot):
+        if not on[i]:
+            i += 1
+            continue
+        j = i
+        while j < len(mot) and on[j]:
+            j += 1
+        a, b_ = i / 30, j / 30
+        peak = float(mot[i:j].max())
+        pk_t = (i + int(np.argmax(mot[i:j]))) / 30
+        i = j
+        if b_ - a < 0.09 or any(w["zoomAt"] <= a < w["zoomEnd"] + 0.1 for w in cues["windows"]):
+            continue
+        pre, post = 0.22, 0.3
+        d = (b_ - a) + pre + post
+        g = float(np.clip(0.1 + 0.06 * np.log2(peak / 22), 0.08, 0.34))
+        fx.add(whoosh(d, 1.0, 300, 2600 + min(2400, peak * 6), float(np.clip((pk_t - a + pre) / d, 0.2, 0.8))), a - pre, g,
+               pan=float(np.clip(np.sin(a * 1.3) * 0.4, -0.4, 0.4)))
+for w in cues["windows"]:
+    fx.add(fly_through(0.75, 1.0), w["zoomAt"] - 0.15, 0.4)
+
+# ------------------------------------------------------------------ the interface, heard
+for i, h in enumerate(cues.get("hovers", [])):
+    m = [77, 80, 82, 84, 87, 89][i % 6]
+    fx.add(pluck(m, 0.9, 0.24, 3600), h - 0.02, 0.22, pan=-0.5 + i * 0.2)
+    fx.add(bell(m + 12, 0.5, 0.5), h - 0.02, 0.06, pan=-0.5 + i * 0.2)
+for c in cues["clicks"]:
+    fx.add(tick(0.9, 2700), c["t"], 0.3)
+    fx.add(tick(0.6, 1900), c["t"] + 0.085, 0.22)
+    if c["what"] == "add-task":
+        fx.add(pop(1.0), c["t"] + 0.1, 0.38)
+        for k, m in enumerate((84, 87, 91)):
+            fx.add(bell(m, 0.6, 0.35), c["t"] + 0.12 + k * 0.05, 0.05, pan=0.3)
+    if c["what"] == "submit":
+        for k, m in enumerate((68, 72, 75, 80, 84)):
+            fx.add(bell(m, 0.8, 0.9), c["t"] + 0.22 + k * 0.06, 0.09, pan=-0.3 + k * 0.15)
+for ty in cues.get("typing", []):
+    n = ty["n"]
+    for k in range(n):
+        tk = ty["t0"] + (ty["t1"] - ty["t0"]) * (k / max(1, n - 1))
+        fx.add(key_tap(0.7 + 0.3 * rng.random()), tk, 0.14, pan=0.1 * rng.standard_normal())
+# the site's own heart: audible while the Pulse Island is on camera (it races during the scroll burst)
+sb = [h for h in cues.get("siteBeats", []) if 18.0 <= h <= 25.8]
+for i, h in enumerate(sb):
+    per = sb[i + 1] - h if i + 1 < len(sb) else 0.6
+    fx.add(heartbeat(0.7, per), h - 0.005, 0.3)
+for t, v in cues.get("gauge", []):
+    if v > 0 and 32.0 < t < 38.0:
+        fx.add(tick(0.5, 1400 * 2 ** (v / 50 * 1.2)), t, 0.06, pan=0.35)
+
+# ------------------------------------------------------------------ voice-over
+vo_env = np.zeros(N)
+THROWS = {"vo02b": 0.4, "vo07b": 0.3, "vo11": 0.32}   # echo throws on the key words
+LINE_GAIN = {"vo02b": 1.25, "vo03": 1.15, "vo09": 1.12, "vo11": 1.3}   # lines that sit on big moments
+throw_bus = Bus()
+for v in cues["vo"]:
+    w, sr = sf.read(VO_DIR / f"{v['id']}.wav", dtype="float64")
+    assert sr == SR, sr
+    if w.ndim > 1:
+        w = w.mean(1)
+    w = hp(w, 90, 2)
+    w = w + bp(w, 2500, 6000) * 0.35          # presence
+    w = w - bp(w, 180, 400) * 0.25            # less mud
+    w = w * LINE_GAIN.get(v["id"], 1.0)
+    vo_bus.add(w, v["t"], 0.95)
+    if v["id"] in THROWS:
+        tail = w[-int(min(len(w), 0.5 * SR)):]
+        throw_bus.add(tail, v["t"] + len(w) / SR - len(tail) / SR, THROWS[v["id"]])
+    i = int(v["t"] * SR)
+    j = min(N, i + len(w))
+    vo_env[i:j] = np.maximum(vo_env[i:j], 1.0)
+
+# ------------------------------------------------------------------ mix
+# kick sidechain pump on the tonal buses
+pump = np.ones(N)
+L = int(0.3 * SR)
+pt = tt(L)
+shape = 1 - 0.5 * np.exp(-pt / 0.1) * np.clip(pt / 0.004, 0, 1)
+for k in kick_times:
+    i = int(k * SR)
+    j = min(N, i + L)
+    if 0 <= i < N:
+        pump[i:j] = np.minimum(pump[i:j], shape[: j - i])
+
+# the voice leads: the music dips about 10 dB under her, the effects about 6 dB
+duck = 1 - 0.68 * smooth_env(vo_env, 0.05, 0.4)
+duck_fx = 1 - 0.5 * smooth_env(vo_env, 0.05, 0.4)
+
+ir_hall = make_ir(3.4, 1, 6000)
+ir_plate = make_ir(1.4, 2, 8000, 0.01)
+ir_room = make_ir(0.7, 3, 7000, 0.008)
+
+# echo throws: dotted-eighth ping-pong into the hall
+d = int(BEAT * 0.75 * SR)
+echo = np.zeros_like(throw_bus.x)
+src = throw_bus.x.sum(1)
+for k in range(1, 6):
+    if d * k >= N:
+        break
+    echo[d * k:, k % 2] += src[:-d * k] * 0.5 ** k
+echo = lp(hp(echo, 400), 5000)
+
+drum_bus = compress(drums.x, -14, 3.0, 0.003, 0.09, 2.0)
+drum_bus = sat(drum_bus * 1.1, 1.2) / 1.1
+music = drum_bus * 0.85 + (bass.x * 0.95 + pad.x * 0.78 + arp.x * 0.8) * pump[:, None]
+# ping-pong delay on the arp (dotted eighth)
 arp_wet = np.zeros_like(arp.x)
 for k in range(1, 5):
-    g = 0.38 ** k
-    ch = (k % 2)
-    arp_wet[d * k:, ch] += arp.x[:-d * k].sum(1) * g * 0.5
-music += arp_wet * 0.7 * pump[:, None]
-send = pad.x * 0.35 + arp.x * 0.45 + drums.x * 0.06 + arp_wet * 0.3
-music += reverb(send, ir_big) * 0.55
+    if d * k >= N:
+        break
+    arp_wet[d * k:, k % 2] += arp.x[:-d * k].sum(1) * 0.36 ** k * 0.5
+music += arp_wet * 0.6 * pump[:, None]
+send = pad.x * 0.3 + arp.x * 0.4 + arp_wet * 0.3
+music += reverb(send, ir_hall) * 0.5 + reverb(drums.x * 0.12, ir_plate) * 0.5
 music *= duck[:, None]
 
-sfx = fx.x + reverb(fx.x * 0.35, ir_big) * 0.6
-voice = vo_bus.x + reverb(vo_bus.x * 0.1, ir_small) * 0.5
+sfx = fx.x + reverb(fx.x * 0.3, ir_hall) * 0.55
+impacts = hits.x + reverb(hits.x * 0.35, ir_hall) * 0.6
+sfx = (sfx + impacts) * duck_fx[:, None]
+voice = vo_bus.x + reverb(vo_bus.x * 0.08, ir_room) * 0.5 + reverb(echo, ir_hall) * 0.35 + echo * 0.5
+voice = compress(voice, -20, 2.5, 0.004, 0.12, 3.0)
 
-mix = music * 0.62 + sfx * 0.7 + voice * 1.0
+mix = music * 0.6 + sfx * 0.72 + voice * 1.4
+if len(sys.argv) > 4:  # optional stems dir, for checking the balance
+    sd = Path(sys.argv[4])
+    sd.mkdir(parents=True, exist_ok=True)
+    for name, x in (("music", music * 0.6), ("sfx", sfx * 0.72), ("voice", voice * 1.4)):
+        sf.write(sd / f"{name}.wav", x.astype(np.float32), SR, subtype="FLOAT")
+# the black frame before the second drop: a quarter beat of true silence
+tm = tt(N)
+gate = 1 - (seg(tm, 53.75, 53.765) - seg(tm, 53.995, 54.0))
+mix *= gate[:, None]
 # fade the very end
-fl = int(1.5 * SR)
+fl = int(1.4 * SR)
 mix[-fl:] *= np.linspace(1, 0, fl)[:, None] ** 2
 mix = hp(mix, 25, 2)
-
+# master glue: gentle bus compression and soft saturation
+mix = compress(mix, -10, 1.8, 0.01, 0.2, 0.0)
+mix = sat(mix * 1.15, 1.1) / 1.15
 
 # -1.7 dBFS sample ceiling leaves room for AAC overshoot (true peak stays under -1 dBTP)
 CEILING = 0.82
@@ -544,11 +806,8 @@ def limiter(x, ceiling=CEILING, release=0.08):
     """Look-ahead peak limiter (2 ms) with smooth release."""
     peak = np.max(np.abs(x), 1)
     la = int(0.002 * SR)
-    # running max over the look-ahead window
-    from scipy.ndimage import maximum_filter1d
     p = maximum_filter1d(peak, size=2 * la + 1, origin=0)
     g = np.minimum(1.0, ceiling / np.maximum(p, 1e-9))
-    # release smoothing on the gain (attack instant, release slow)
     dec = 16
     gd = g[::dec]
     out = np.zeros_like(gd)

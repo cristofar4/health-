@@ -67,6 +67,8 @@ html.film { scrollbar-width: none; scrollbar-gutter: auto; }
 html.film::-webkit-scrollbar { display: none; }
 /* film capture: will-change freezes a layer's raster scale, which blurs it under the film camera's zoom */
 html.film *, html.film *::before, html.film *::after { will-change: auto !important; }
+/* film capture: the text caret blinks on the real clock, so it is hidden to keep frames deterministic */
+html.film input, html.film textarea { caret-color: transparent; }
 
 body {
   margin: 0;

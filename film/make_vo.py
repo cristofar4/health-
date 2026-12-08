@@ -19,7 +19,7 @@ k = Kokoro(model, voices)
 
 durations = {}
 for line in script["lines"]:
-    audio, sr = k.create(line["text"], voice=script["voice"], speed=script["speed"], lang="en-us")
+    audio, sr = k.create(line["text"], voice=line.get("voice", script["voice"]), speed=line.get("speed", script["speed"]), lang="en-us")
     audio = np.asarray(audio, dtype=np.float32)
     # trim silence (keep a few ms of breath)
     env = np.abs(audio)

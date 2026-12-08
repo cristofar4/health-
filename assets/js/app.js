@@ -1629,6 +1629,8 @@
     heart: Heart,
     view: View,
     scrollTo: (y, immediate = false) => Smooth.scrollTo(y, immediate),
+    // a hard cut: move the page without registering scroll velocity (no heart-rate spike)
+    jump: (y) => { Smooth.scrollTo(y, true); View.y = window.scrollY; View.vy = 0; },
     top: (sel) => { const el = qs(sel); return el ? el.getBoundingClientRect().top + window.scrollY : 0; },
     rect: (sel) => { const el = qs(sel); return el ? el.getBoundingClientRect().toJSON() : null; },
     pointer: (x, y) => pointerAt('pointermove', x, y),

@@ -9,23 +9,39 @@
   * { box-sizing: border-box; }
   html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; background: #000; }
   body { font-family: 'Outfit', sans-serif; color: #f3f6ff; -webkit-font-smoothing: antialiased; }
-  #frame { position: relative; width: 1920px; height: 1080px; overflow: hidden; background: #02040b; }
+  #frame { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; overflow: hidden; background: #02040b; transform-origin: 960px 540px; }
   .layer { position: absolute; inset: 0; pointer-events: none; }
+  .hide { visibility: hidden; }
+  #world { transform-origin: 960px 540px; }
 
-  /* background stage */
+  /* backdrop */
   #bg { background: radial-gradient(60% 70% at 50% 55%, #0d1c48 0%, #050a1c 55%, #010208 100%); }
   #bokeh { position: absolute; left: -140px; top: -110px; width: 2200px; height: 1300px; opacity: .9; }
   #floorGlow { position: absolute; left: 50%; top: 50%; width: 1700px; height: 900px; margin: -450px 0 0 -850px; border-radius: 50%;
     background: radial-gradient(closest-side, rgba(60, 100, 255, .35), transparent); }
 
-  /* the screen (live website) */
+  /* the main screen (live website, desktop) */
   #stage { perspective: 2600px; perspective-origin: 960px 540px; }
   #screen { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 960px 540px;
     border-radius: 22px; overflow: hidden; background: #060b1a;
     box-shadow: 0 70px 160px rgba(0, 0, 0, .7), 0 0 0 1px rgba(255, 255, 255, .1), 0 0 140px rgba(60, 100, 255, .25); }
   #site { position: absolute; inset: 0; width: 1920px; height: 1080px; border: 0; display: block; }
-  #screenShade { position: absolute; inset: 0; background: #000; opacity: 0; }
+  #screenShade { position: absolute; inset: 0; background: #02040b; opacity: 0; }
   #glare { position: absolute; inset: -20%; background: linear-gradient(115deg, transparent 42%, rgba(255, 255, 255, .13) 50%, transparent 58%); opacity: 0; mix-blend-mode: screen; }
+
+  /* three phones running the live mobile site */
+  #phones { perspective: 2400px; perspective-origin: 960px 540px; }
+  #rig { position: absolute; left: 960px; top: 540px; width: 0; height: 0; transform-style: preserve-3d; }
+  .phone { position: absolute; left: -229px; top: -480px; width: 458px; height: 960px; border-radius: 74px; padding: 14px;
+    background: linear-gradient(150deg, #4a5061 0%, #1a1d25 22%, #0d0f14 50%, #262a35 78%, #555b6c 100%);
+    box-shadow: 0 80px 140px -20px rgba(0, 0, 0, .75), 0 0 0 1.5px rgba(255, 255, 255, .22) inset, 0 0 0 4px rgba(10, 12, 18, .9) inset, 0 0 90px rgba(70, 110, 255, .18); }
+  .phone::before { content: ''; position: absolute; right: -4px; top: 250px; width: 4px; height: 110px; border-radius: 0 3px 3px 0; background: linear-gradient(#5a6070, #23262f); }
+  .phone::after { content: ''; position: absolute; left: -4px; top: 210px; width: 4px; height: 70px; border-radius: 3px 0 0 3px; background: linear-gradient(#5a6070, #23262f); box-shadow: 0 100px 0 #3a3f4c; }
+  .phone .scr { position: relative; width: 430px; height: 932px; border-radius: 60px; overflow: hidden; background: #000; }
+  .phone iframe { position: absolute; left: 0; top: 0; width: 430px; height: 932px; border: 0; display: block; }
+  .phone .gloss { position: absolute; inset: 0; border-radius: 60px; pointer-events: none; mix-blend-mode: screen;
+    background: linear-gradient(118deg, transparent 0%, transparent 38%, rgba(255, 255, 255, .16) 46%, rgba(255, 255, 255, .03) 54%, transparent 62%); background-size: 300% 100%; }
+  .phone .dim { position: absolute; inset: 0; border-radius: 60px; background: #02040b; opacity: 0; }
 
   /* depth of field (tilt shift) */
   #dof { --dc: 50%; -webkit-backdrop-filter: blur(9px); backdrop-filter: blur(9px); opacity: 0;
@@ -37,21 +53,57 @@
   .leak { position: absolute; border-radius: 50%; opacity: 0; }
   #leak1 { width: 1400px; height: 1000px; background: radial-gradient(closest-side, rgba(90, 140, 255, .55), transparent); }
   #leak2 { width: 1100px; height: 900px; background: radial-gradient(closest-side, rgba(160, 110, 255, .35), transparent); }
+
+  /* text window: the world seen through giant letters */
+  #win text { font-family: 'Outfit', sans-serif; font-weight: 800; }
+
+  /* intro: the resting heart */
+  #intro { }
+  #ecg { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; overflow: visible; }
+  #ecgPath { fill: none; stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 12px rgba(110, 150, 255, .95)); }
+  #ecgHead { position: absolute; left: 0; top: 0; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%; background: #fff; box-shadow: 0 0 26px 10px rgba(130, 170, 255, .9); opacity: 0; }
+  #bpmBig { position: absolute; left: 0; right: 0; top: 230px; text-align: center; font-size: 560px; line-height: 1; font-weight: 200; letter-spacing: -.06em;
+    color: rgba(150, 180, 255, .055); font-variant-numeric: tabular-nums; }
+  #bpmRead { position: absolute; left: 0; right: 0; top: 842px; display: flex; justify-content: center; align-items: center; gap: 14px; font-size: 24px; letter-spacing: .3em;
+    font-weight: 500; color: rgba(214, 226, 255, .82); font-variant-numeric: tabular-nums; }
+  #bpmRead b { font-size: 34px; font-weight: 600; letter-spacing: .02em; color: #fff; min-width: 64px; text-align: right; }
+  #bpmRead i { width: 14px; height: 14px; border-radius: 50%; background: #5dff3a; box-shadow: 0 0 18px 4px rgba(93, 255, 58, .7); }
+  #introTitle { position: absolute; top: 250px; left: 0; right: 0; text-align: center; font-size: 104px; line-height: 1.05; letter-spacing: -.04em; font-weight: 500; }
+  #introTitle .l2 { display: block; font-family: 'Instrument Serif', serif; font-style: italic; font-weight: 400; color: #a9c1ff; letter-spacing: -.01em; }
+  .ch { display: inline-block; white-space: pre; }
+
+  /* kinetic type */
+  #type .w { position: absolute; left: 0; top: 0; white-space: pre; transform-origin: 50% 50%; opacity: 0; visibility: hidden; line-height: 1; }
+  #type .w.solid { font-weight: 800; letter-spacing: -.045em; color: #fff; text-shadow: 0 10px 60px rgba(40, 80, 255, .35); }
+  #type .w.outline { font-weight: 800; letter-spacing: -.035em; color: transparent; -webkit-text-stroke: 2.4px rgba(226, 234, 255, .92); }
+  #type .w.serif { font-family: 'Instrument Serif', serif; font-style: italic; font-weight: 400; color: #b9cdff; letter-spacing: -.01em; }
+  #typeBg { position: absolute; inset: 0; background: radial-gradient(70% 80% at 50% 50%, #0a1433 0%, #03060f 70%, #010205 100%); opacity: 0; }
+
+  /* end card */
+  #end { }
+  #endGlow { position: absolute; left: 50%; top: 50%; width: 1300px; height: 1300px; margin: -650px 0 0 -650px; border-radius: 50%; opacity: 0;
+    background: radial-gradient(closest-side, rgba(70, 115, 255, .5), rgba(40, 80, 255, .12) 50%, transparent); }
+  #endBrand { position: absolute; top: 352px; left: 0; right: 0; display: flex; align-items: center; justify-content: center; gap: 34px; }
+  #endMark { width: 132px; height: 132px; border-radius: 38px; display: grid; place-items: center; opacity: 0;
+    background: linear-gradient(140deg, #5b86ff, #2346d8); box-shadow: 0 30px 70px -20px rgba(79, 125, 255, .95), inset 0 2px 0 rgba(255, 255, 255, .35); }
+  #endMark svg { width: 92px; height: 92px; fill: none; stroke: #fff; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+  #endWord { font-size: 150px; font-weight: 600; letter-spacing: -.045em; line-height: 1; overflow: hidden; padding: 0 6px 14px; }
+  #endTag { position: absolute; top: 560px; left: 0; right: 0; text-align: center; font-size: 40px; font-weight: 300; color: rgba(222, 232, 255, .85); opacity: 0; }
+  #endTag em { font-family: 'Instrument Serif', serif; font-style: italic; color: #a9c1ff; font-weight: 400; }
+  #endEcg { position: absolute; left: 360px; top: 660px; width: 1200px; height: 90px; overflow: visible; }
+  #endEcg path { fill: none; stroke: #5dff3a; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 8px rgba(93, 255, 58, .85)); }
+  #endBpm { position: absolute; top: 790px; left: 0; right: 0; display: flex; justify-content: center; align-items: center; gap: 12px; font-size: 18px; letter-spacing: .3em;
+    color: rgba(222, 232, 255, .62); opacity: 0; font-variant-numeric: tabular-nums; }
+  #endBpm b { font-size: 26px; letter-spacing: .02em; color: #fff; font-weight: 600; min-width: 46px; text-align: right; }
+  #endBpm i { width: 10px; height: 10px; border-radius: 50%; background: #5dff3a; box-shadow: 0 0 14px 3px rgba(93, 255, 58, .7); }
+  #endKick { position: absolute; top: 880px; left: 0; right: 0; text-align: center; font-size: 17px; letter-spacing: .32em; text-transform: uppercase; color: rgba(222, 232, 255, .6); opacity: 0; }
+
   #flare { position: absolute; left: 0; right: 0; top: 540px; height: 2px; margin-top: -1px; opacity: 0;
     background: linear-gradient(90deg, transparent, rgba(120, 170, 255, .2) 20%, rgba(220, 235, 255, 1) 50%, rgba(120, 170, 255, .2) 80%, transparent);
     box-shadow: 0 0 30px 6px rgba(90, 140, 255, .7); }
   #flareCore { position: absolute; left: 50%; top: 540px; width: 420px; height: 420px; margin: -210px 0 0 -210px; border-radius: 50%; opacity: 0;
     background: radial-gradient(closest-side, rgba(220, 235, 255, .9), rgba(90, 140, 255, .35) 35%, transparent); }
   #flash { background: #dfe9ff; opacity: 0; mix-blend-mode: screen; }
-
-  /* cold open */
-  #cold { display: flex; flex-direction: column; align-items: center; justify-content: center; }
-  #coldTitle { position: absolute; top: 330px; left: 0; right: 0; text-align: center; font-size: 104px; line-height: 1.05; letter-spacing: -.04em; font-weight: 500; }
-  #coldTitle .l2 { display: block; font-family: 'Instrument Serif', serif; font-style: italic; font-weight: 400; color: #a9c1ff; letter-spacing: -.01em; }
-  .ch { display: inline-block; white-space: pre; }
-  #coldEcg { position: absolute; left: 0; top: 600px; width: 1920px; height: 160px; overflow: visible; }
-  #coldEcg path { fill: none; stroke: #a9c1ff; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 10px rgba(110, 150, 255, .95)); }
-  #coldHead { position: absolute; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%; background: #fff; box-shadow: 0 0 24px 8px rgba(130, 170, 255, .9); opacity: 0; }
 
   /* chapter caption */
   #capScrim { position: absolute; left: 0; top: 0; width: 1000px; height: 330px; opacity: 0;
@@ -66,21 +118,6 @@
   #subs .box { display: inline-block; max-width: 1400px; padding: 10px 26px 12px; border-radius: 18px; background: rgba(3, 6, 16, .42); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); opacity: 0; }
   #subs .wd { display: inline-block; white-space: pre; text-shadow: 0 2px 18px rgba(0, 0, 0, .7); }
 
-  /* end card */
-  #end { display: flex; flex-direction: column; align-items: center; justify-content: center; }
-  #endGlow { position: absolute; left: 50%; top: 50%; width: 1300px; height: 1300px; margin: -650px 0 0 -650px; border-radius: 50%; opacity: 0;
-    background: radial-gradient(closest-side, rgba(70, 115, 255, .5), rgba(40, 80, 255, .12) 50%, transparent); }
-  #endBrand { position: absolute; top: 382px; left: 0; right: 0; display: flex; align-items: center; justify-content: center; gap: 34px; }
-  #endMark { width: 132px; height: 132px; border-radius: 38px; display: grid; place-items: center; opacity: 0;
-    background: linear-gradient(140deg, #5b86ff, #2346d8); box-shadow: 0 30px 70px -20px rgba(79, 125, 255, .95), inset 0 2px 0 rgba(255, 255, 255, .35); }
-  #endMark svg { width: 92px; height: 92px; fill: none; stroke: #fff; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
-  #endWord { font-size: 150px; font-weight: 600; letter-spacing: -.045em; line-height: 1; overflow: hidden; padding: 0 6px 14px; }
-  #endTag { position: absolute; top: 590px; left: 0; right: 0; text-align: center; font-size: 40px; font-weight: 300; color: rgba(222, 232, 255, .85); opacity: 0; }
-  #endTag em { font-family: 'Instrument Serif', serif; font-style: italic; color: #a9c1ff; font-weight: 400; }
-  #endEcg { position: absolute; left: 360px; top: 690px; width: 1200px; height: 90px; overflow: visible; }
-  #endEcg path { fill: none; stroke: #5dff3a; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 8px rgba(93, 255, 58, .85)); }
-  #endKick { position: absolute; top: 820px; left: 0; right: 0; text-align: center; font-size: 17px; letter-spacing: .32em; text-transform: uppercase; color: rgba(222, 232, 255, .6); opacity: 0; }
-
   #bars i { position: absolute; left: 0; right: 0; height: 0; background: #000; }
   #bars i:first-child { top: 0; }
   #bars i:last-child { bottom: 0; }
@@ -91,22 +128,45 @@
 </head>
 <body>
 <div id="frame">
+ <div id="world" class="layer">
   <div id="bg" class="layer"><canvas id="bokeh" width="2200" height="1300"></canvas><div id="floorGlow"></div></div>
   <div id="stage" class="layer">
     <div id="screen">
-      <iframe id="site" src="../index.html?film" title="FitPulse site"></iframe>
+      <iframe id="site" src="../index.html?film&amp;nointro" title="FitPulse site"></iframe>
       <div id="glare"></div>
       <div id="screenShade"></div>
     </div>
   </div>
+  <div id="phones" class="layer hide">
+    <div id="rig">
+      <div class="phone" id="ph0"><div class="scr"><iframe src="../index.html?film&amp;nointro" title="FitPulse on a phone"></iframe><div class="gloss"></div><div class="dim"></div></div></div>
+      <div class="phone" id="ph2"><div class="scr"><iframe src="../index.html?film&amp;nointro" title="FitPulse on a phone"></iframe><div class="gloss"></div><div class="dim"></div></div></div>
+      <div class="phone" id="ph1"><div class="scr"><iframe src="../index.html?film&amp;nointro" title="FitPulse on a phone"></iframe><div class="gloss"></div><div class="dim"></div></div></div>
+    </div>
+  </div>
   <div id="dof" class="layer"></div>
   <div id="leaks" class="layer"><div class="leak" id="leak1"></div><div class="leak" id="leak2"></div></div>
-  <div id="cold" class="layer">
-    <svg id="coldEcg" viewBox="0 0 1920 160" preserveAspectRatio="none"><path id="coldPath" pathLength="1" d=""/></svg>
-    <div id="coldHead"></div>
-    <div id="coldTitle"><span class="l1">Every heartbeat</span><span class="l2">tells a story.</span></div>
+  <svg id="win" class="layer hide" width="1920" height="1080" viewBox="0 0 1920 1080">
+    <defs>
+      <radialGradient id="winGrad" cx="50%" cy="55%" r="65%"><stop offset="0" stop-color="#0d1c48"/><stop offset=".55" stop-color="#050a1c"/><stop offset="1" stop-color="#010208"/></radialGradient>
+      <mask id="winMask" maskUnits="userSpaceOnUse" x="0" y="0" width="1920" height="1080">
+        <rect width="1920" height="1080" fill="#fff"/>
+        <g id="winHoleG"><text id="winHole" x="960" y="0" text-anchor="middle" fill="#000"></text></g>
+      </mask>
+    </defs>
+    <rect id="winBg" width="1920" height="1080" fill="url(#winGrad)" mask="url(#winMask)"/>
+    <g id="winLineG"><text id="winLine" x="960" y="0" text-anchor="middle" fill="none" stroke="rgba(220,232,255,.55)" stroke-width="2"></text></g>
+    <g id="winSolidG"><text id="winSolid" x="960" y="0" text-anchor="middle" fill="#fff"></text></g>
+  </svg>
+  <div id="intro" class="layer">
+    <div id="bpmBig">54</div>
+    <svg id="ecg" viewBox="0 0 1920 1080"><path id="ecgPath" d=""/></svg>
+    <div id="ecgHead"></div>
+    <div id="introTitle"><span class="l1">Every heartbeat</span><span class="l2">tells a story.</span></div>
+    <div id="bpmRead"><i></i><b>54</b><span>BPM</span></div>
   </div>
-  <div id="end" class="layer">
+  <div id="type" class="layer"><div id="typeBg"></div></div>
+  <div id="end" class="layer hide">
     <div id="endGlow"></div>
     <div id="endBrand">
       <div id="endMark"><svg viewBox="0 0 32 32"><path d="M5 17h5l2.5-6 4 12 3-8 1.5 2H27"/></svg></div>
@@ -114,8 +174,10 @@
     </div>
     <div id="endTag">Feel the <em>pulse</em>.</div>
     <svg id="endEcg" viewBox="0 0 1200 90" preserveAspectRatio="none"><path id="endPath" pathLength="1" d="M0 55H430l16-12 14 12h22l12 18 22-66 20 84 14-36h28l18-12 20 12H1200"/></svg>
+    <div id="endBpm"><i></i><b>120</b><span>BPM</span></div>
     <div id="endKick">Fuel your fitness journey</div>
   </div>
+ </div>
   <div class="layer"><div id="flare"></div><div id="flareCore"></div></div>
   <div id="flash" class="layer"></div>
   <div class="layer">

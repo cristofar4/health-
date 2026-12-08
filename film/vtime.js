@@ -8,6 +8,7 @@
   let now = 0;
   const EPOCH = 1765000000000;
 
+  const nativeRaf = window.requestAnimationFrame ? window.requestAnimationFrame.bind(window) : null;
   let rafQ = new Map();
   let rafId = 1;
   window.requestAnimationFrame = (cb) => { const id = rafId++; rafQ.set(id, cb); return id; };
@@ -50,6 +51,13 @@
       } catch (e) { /* ignore */ }
     }
   };
+
+  // A CSS transition started by a style change (a class added at boot, say) runs on the real
+  // clock until the next sync. Sync on every real frame as well, so nothing can play ahead (or
+  // finish) before virtual time first moves: each animation is caught within one real frame,
+  // pinned to the virtual instant it was born, and from then on follows advance() only.
+  const guard = () => { syncAnimations(); nativeRaf(guard); };
+  if (nativeRaf) nativeRaf(guard);
 
   window.__vt = {
     get now() { return now; },
