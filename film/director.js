@@ -186,7 +186,7 @@
     { t: 6.31, d: 0.61, text: 'FIGHT', kind: 'outline', size: 250 },
     { t: 6.92, d: 0.56, text: 'RISE', kind: 'outline', size: 250 },
     { t: 7.48, d: 0.52, text: 'MAKE', kind: 'solid', size: 250 },
-    { t: 8.0, d: 0.98, text: 'YOURS', kind: 'solid', size: 250 },
+    { t: 8.0, d: 1.0, text: 'YOURS', kind: 'solid', size: 250 },
     // programs: the voice names each card as it lands
     { t: 46.47, d: 1.0, text: 'BOXING', kind: 'outline', size: 290, y: 800, drift: -90 },
     { t: 47.47, d: 1.0, text: 'RUNNING', kind: 'outline', size: 290, y: 800, drift: -90 },
